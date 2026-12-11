@@ -181,3 +181,19 @@ def web_search(query, count=6):
     return re.sub(r"https://www\.bing\.com/ck/a\?\S*?&u=(a1[^&\s]+)\S*", fix, out)
 
 FUNCS["web_search"] = web_search
+
+# --- connectors ---
+def github_search(query, count=8):
+    import urllib.parse as _up
+    url = "https://api.github.com/search/repositories?q=" + _up.quote(query) + "&per_page=%d&sort=stars" % int(count)
+    req = urllib.request.Request(url, headers={"User-Agent": "the agentAgent/1.0", "Accept": "application/vnd.github+json"})
+    try:
+        d = json.load(urllib.request.urlopen(req, timeout=20))
+    except Exception as e:
+        return "github search error: %s" % e
+    out = ["%s repos match" % d.get("total_count", 0)]
+    for r in d.get("items", []):
+        out.append("- %s stars=%s updated %s: %s %s" % (r["full_name"], r["stargazers_count"], r["pushed_at"][:10], (r.get("description") or "")[:160], r["html_url"]))
+    return "\n".join(out)
+FUNCS["github_search"] = github_search
+TOOLS.append(_tool("github_search", "Search public GitHub repositories by keywords. Use for questions about what projects exist publicly. Try multiple query variations before concluding something does not exist.", {"query": S, "count": {"type": "number"}}, ["query"]))
