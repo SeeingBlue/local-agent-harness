@@ -30,3 +30,12 @@ Expect to adapt paths, model endpoints, and service units to your host. The dash
 ## License
 
 MIT. See `LICENSE`.
+
+## Connectors
+
+Public-data connectors work out of the box: web search/fetch, GitHub repo search, weather (Open-Meteo, set MIRA_HOME_PLACE), news headlines (RSS).
+
+Optional personal connectors are off unless the operator configures them via environment variables. Nothing connects by default and both are read-only:
+
+- Home Assistant: set HA_URL and HA_TOKEN (long-lived access token). Reads entity states.
+- Calendar: set CALENDAR_ICS_URL to a private ICS feed URL. Reads upcoming events.
