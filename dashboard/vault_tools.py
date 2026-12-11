@@ -232,3 +232,59 @@ def news(topic="", count=8):
     return "\n".join(out) or "no headlines"
 FUNCS["news"] = news
 TOOLS.append(_tool("news", "Latest headlines for a topic via RSS. Cite sources.", {"topic": S, "count": {"type": "number"}}, []))
+
+def _env(name):
+    import os
+    return os.environ.get(name, "")
+
+def home_assistant(domain=""):
+    base, token = _env("HA_URL"), _env("HA_TOKEN")
+    if not base or not token:
+        return "home assistant not configured (set HA_URL and HA_TOKEN)"
+    req = urllib.request.Request(base.rstrip("/") + "/api/states", headers={"Authorization": "Bearer " + token})
+    try:
+        states = json.load(urllib.request.urlopen(req, timeout=15))
+    except Exception as e:
+        return "home assistant error: %s" % e
+    out = []
+    for s in states:
+        if domain and not s["entity_id"].startswith(domain + "."):
+            continue
+        out.append("- %s: %s" % (s["entity_id"], s["state"]))
+        if len(out) >= 40:
+            break
+    return chr(10).join(out) or "no entities"
+FUNCS["home_assistant"] = home_assistant
+TOOLS.append(_tool("home_assistant", "Read Home Assistant entity states, read-only. Optional domain filter. Only if operator configured HA_URL/HA_TOKEN.", {"domain": S}, []))
+
+def calendar(days=7):
+    url = _env("CALENDAR_ICS_URL")
+    if not url:
+        return "calendar not configured (set CALENDAR_ICS_URL to a private ICS feed)"
+    try:
+        text = urllib.request.urlopen(url, timeout=20).read().decode("utf-8", "replace")
+    except Exception as e:
+        return "calendar error: %s" % e
+    import datetime as _dt
+    now = _dt.datetime.now().astimezone()
+    horizon = now + _dt.timedelta(days=int(days))
+    events, cur = [], {}
+    for line in text.splitlines():
+        if line == "BEGIN:VEVENT":
+            cur = {}
+        elif line == "END:VEVENT":
+            if cur.get("start") and now - _dt.timedelta(hours=12) <= cur["start"] <= horizon:
+                events.append(cur)
+        elif ":" in line:
+            k, v = line.split(":", 1)
+            if k.startswith("SUMMARY"):
+                cur["title"] = v
+            elif k.startswith("DTSTART"):
+                try:
+                    cur["start"] = _dt.datetime.strptime(v.strip(), "%Y%m%dT%H%M%SZ").replace(tzinfo=_dt.timezone.utc).astimezone()
+                except Exception:
+                    pass
+    events.sort(key=lambda e: e["start"])
+    return chr(10).join("- %s %s" % (e["start"].strftime("%a %m-%d %H:%M"), e.get("title", "(untitled)")) for e in events[:30]) or "no events in window"
+FUNCS["calendar"] = calendar
+TOOLS.append(_tool("calendar", "Read upcoming calendar events from operator private ICS feed, read-only. Only if CALENDAR_ICS_URL configured.", {"days": {"type": "number"}}, []))
