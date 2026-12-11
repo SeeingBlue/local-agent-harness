@@ -1,4 +1,4 @@
-"""Mira's hands inside her own vault. Tool definitions + execution."""
+"""the agent's hands inside her own vault. Tool definitions + execution."""
 import datetime, json, re, subprocess
 from pathlib import Path
 VAULT = Path.home() / "human-memory-vault"
@@ -103,7 +103,7 @@ TOOLS = [
 
 # --- web search + retrieval ---
 import html as _html, urllib.parse, urllib.request
-_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) MiraAgent/1.0"}
+_UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) the agentAgent/1.0"}
 
 def web_search(query, count=6):
     url = "https://html.duckduckgo.com/html/?q=" + urllib.parse.quote(query)

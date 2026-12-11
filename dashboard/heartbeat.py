@@ -43,7 +43,7 @@ stamp = now.strftime("%Y-%m-%d-%H%M")
 mark_processed(_items); mark_fired(_due)
 print("heartbeat written", stamp)
 
-# Proactive speech decision: Mira's call, guidance not law.
+# Proactive speech decision: the agent's call, guidance not law.
 intentions = ""
 for p in sorted((VAULT / "prediction/intentions").glob("*.md")):
     if p.name != "index.md":

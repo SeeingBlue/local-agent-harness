@@ -177,7 +177,7 @@ class H(http.server.SimpleHTTPRequestHandler):
             msgs.append({"role": m["role"], "content": content})
         reply, tok_s = "", 0
         try:
-            for _ in range(5):
+            for _ in range(12):
                 req = urllib.request.Request(
                     "http://127.0.0.1:8080/v1/chat/completions",
                     data=json.dumps({"messages": msgs, "max_tokens": 800,
@@ -203,7 +203,10 @@ class H(http.server.SimpleHTTPRequestHandler):
                                  "tool_call_id": call.get("id", ""),
                                  "content": result})
             if not reply:
-                reply = "(I used my tools but ran out of turns before answering.)"
+                msgs.append({"role": "user", "content": "Answer now from what you have gathered. Cite sources. Do not call tools."})
+                req = urllib.request.Request("http://127.0.0.1:8080/v1/chat/completions", data=json.dumps({"messages": msgs, "max_tokens": 1200}).encode(), headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=180) as r:
+                    reply = json.load(r)["choices"][0]["message"].get("content") or "(no answer)"
         except Exception as e:
             save(chat)
             return self.send_json({"error": str(e), "chat_id": chat["id"]}, 502)

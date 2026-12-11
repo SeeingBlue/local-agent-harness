@@ -10,7 +10,7 @@ if episodes:
     text="\n\n".join(p.read_text()[-1200:] for p in episodes[-10:])
     prompt=("Consolidate these episodes into durable knowledge. Extract only facts "
       "supported by the text: things about the operator, his preferences, decisions, "
-      "commitments, and facts about Mira herself. No speculation, no inner-life "
+      "commitments, and facts about the agent herself. No speculation, no inner-life "
       "claims. Reply JSON only: {\"facts\":[{\"topic\":\"short-slug\",\"fact\":\"one sentence\"}],"
       "\"preferences\":[{\"topic\":\"short-slug\",\"statement\":\"one sentence\"}]}\n\n"+text)
     body={"messages":[{"role":"user","content":prompt}],"max_tokens":800,"temperature":0.2}

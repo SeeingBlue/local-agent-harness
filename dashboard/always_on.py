@@ -72,7 +72,7 @@ class Detectors:
         from openwakeword.model import Model
         directory = Path(directory)
         wake_model = Path(wake_model or directory / 'hey_jarvis_v0.1.onnx')
-        self.phrase = os.getenv('MIRA_WAKE_PHRASE', 'Hey Jarvis' if wake_model.name == 'hey_jarvis_v0.1.onnx' else 'Mira')
+        self.phrase = os.getenv('MIRA_WAKE_PHRASE', 'Hey Jarvis' if wake_model.name == 'hey_jarvis_v0.1.onnx' else 'the agent')
         self.wake = Model(wakeword_models=[str(wake_model)], inference_framework='onnx',
                           melspec_model_path=str(directory / 'melspectrogram.onnx'),
                           embedding_model_path=str(directory / 'embedding_model.onnx'), ncpu=1)

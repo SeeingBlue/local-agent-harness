@@ -1,9 +1,9 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Mira voice calibration</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>the agent voice calibration</title>
 <style>body{font-family:system-ui,sans-serif;background:#1c1a17;color:#eee;max-width:760px;margin:40px auto;padding:0 20px}
 #prompt{font-size:26px;line-height:1.4;margin:24px 0}#label{opacity:.6;text-transform:uppercase;letter-spacing:.1em;font-size:13px}
 #progress{opacity:.7}button{font-size:16px;padding:10px 18px;border-radius:10px}</style></head>
-<body><h1>Voice calibration for Mira</h1>
-<p>Read each prompt out loud the way you would actually say it to a person in the room. Lean into the label: questions should sound like real questions, sarcasm dripping, excited actually excited, tired actually tired. Exaggerating slightly is better than reading flat, because Mira learns the contrast. Natural beats theatrical, but do not hold back. Hold the talk button, speak, release. About 4 minutes. This teaches Mira your baseline: how your questions rise, how your statements land, your normal pace and pitch.</p>
+<body><h1>Voice calibration for the agent</h1>
+<p>Read each prompt out loud the way you would actually say it to a person in the room. Lean into the label: questions should sound like real questions, sarcasm dripping, excited actually excited, tired actually tired. Exaggerating slightly is better than reading flat, because the agent learns the contrast. Natural beats theatrical, but do not hold back. Hold the talk button, speak, release. About 4 minutes. This teaches the agent your baseline: how your questions rise, how your statements land, your normal pace and pitch.</p>
 <p id="progress"></p><p id="label"></p><p id="prompt"></p>
 <div id="mira-voice"></div><p><button onclick="i++;show()">Skip prompt</button></p><p id="heard" style="opacity:.7"></p>
 <script src="/voice_client.js?v=4"></script>
@@ -29,16 +29,16 @@ var PROMPTS=[
  ["fast","We have to go right now or we are going to be late."],
  ["slow","Let me think about that for a minute before I answer."],
  ["spontaneous","Now talk for about twenty seconds about anything: your morning, a project, whatever comes to mind. Do not read, just talk."],
- ["spontaneous","Tell Mira one thing you want her to help with this week, in your own words."]];
+ ["spontaneous","Tell the agent one thing you want her to help with this week, in your own words."]];
 var i=0;
 function show(){
- if(i>=PROMPTS.length){document.getElementById('prompt').textContent='Done. Mira has your baseline. You can close this page.';
+ if(i>=PROMPTS.length){document.getElementById('prompt').textContent='Done. the agent has your baseline. You can close this page.';
   document.getElementById('label').textContent='';document.getElementById('progress').textContent='';return;}
  document.getElementById('progress').textContent='Prompt '+(i+1)+' of '+PROMPTS.length;
  document.getElementById('label').textContent=PROMPTS[i][0];
  document.getElementById('prompt').textContent=PROMPTS[i][1];}
 var url=new URL('/voice',location.href);url.protocol='wss:';url.port='8766';
-mountMiraVoice({token:'lan',mount:document.getElementById('mira-voice'),url:url.href,
+mountthe agentVoice({token:'lan',mount:document.getElementById('mira-voice'),url:url.href,
  getThreadId:function(){return 'calibration:'+PROMPTS[Math.min(i,PROMPTS.length-1)][0];},
  onMessage:function(e){
   if(e.type==='transcript')document.getElementById('heard').textContent='Heard: '+e.text;

@@ -127,14 +127,14 @@ if prefdir.exists():
     for f in sorted(prefdir.glob("*.md")):
         if f.name=="index.md": continue
         body=f.read_text().split("---",2)[-1].strip()
-        prefs.append({"id":"self/preferences/"+f.name,"subject":"operator","statement":body[:200],"confidence":None,"evidence_n":None,"last_confirmed":datetime.datetime.fromtimestamp(f.stat().st_mtime).astimezone().isoformat(timespec="seconds")})
+        prefs.append({"id":"self/preferences/"+f.name,"subject":"josh","statement":body[:200],"confidence":None,"evidence_n":None,"last_confirmed":datetime.datetime.fromtimestamp(f.stat().st_mtime).astimezone().isoformat(timespec="seconds")})
 s["self"]["preferences"]=prefs
 reviews=[]
 for f in sorted((VAULT/"self/identity-reviews").glob("*.md")):
     if f.name!="index.md": reviews.append({"id":"self/identity-reviews/"+f.name})
 s["self"]["identity_reviews"]=reviews
 s["self"]["temperament"]["label"]="Self-seeded"
-s["self"]["temperament"]["summary"]="Curiosity-led; values set by Mira at birth, revised in identity review."
+s["self"]["temperament"]["summary"]="Curiosity-led; values set by the agent at birth, revised in identity review."
 s["self"]["temperament"]["updated_at"]=datetime.datetime.fromtimestamp((VAULT/"self/temperament.md").stat().st_mtime).astimezone().isoformat(timespec="seconds")
 if isinstance(s.get("prediction"),dict):
     s["prediction"]["calibration"]={"window_days":30,"resolved":0,"brier":None}
@@ -378,7 +378,7 @@ s["proactive"] = {"cap_per_day": 6, "today": _today_n, "total": len(_audit_norm)
                   "last_at": _audit_norm[-1]["at"] if _audit_norm else None,
                   "audit": _audit_norm[-20:]}
 # voice
-_voice = {"wake_phrase": "Hey Mira", "always_on": True, "hidden_tab_listening": True,
+_voice = {"wake_phrase": "Hey the agent", "always_on": True, "hidden_tab_listening": True,
           "calibrate_url": "/calibrate.html"}
 try:
     for line in (ROOT / ".voice-env").read_text().splitlines():

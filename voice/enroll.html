@@ -1,18 +1,18 @@
-<!DOCTYPE html><html><head><meta charset="utf-8"><title>Enroll Hey Mira</title>
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Enroll Hey the agent</title>
 <style>body{font-family:system-ui,sans-serif;background:#1c1a17;color:#eee;max-width:760px;margin:40px auto;padding:0 20px}
 #prompt{font-size:34px;margin:24px 0}#progress{opacity:.7}</style></head>
-<body><h1>Teach Mira her name</h1>
+<body><h1>Teach the agent her name</h1>
 <p>Say the phrase the way you would actually call her. Vary it naturally: normal, a bit farther from the mic, a bit quieter, a bit louder. Hold, speak, release. 24 samples, about two minutes.</p>
-<p id="progress"></p><p id="prompt">Hey Mira</p>
+<p id="progress"></p><p id="prompt">Hey the agent</p>
 <div id="mira-voice"></div><p id="heard" style="opacity:.7"></p>
 <script src="/voice_client.js?v=4"></script>
 <script>
 var i=0, TOTAL=24;
-var PHRASES=['Hey Mira','Hey Mira','Mira','Hey Mira, are you there?','Hey Mira','Mira'];
-function show(){document.getElementById('progress').textContent=i>=TOTAL?'Done. Mira has your voice. You can close this page.':'Sample '+(i+1)+' of '+TOTAL;
+var PHRASES=['Hey the agent','Hey the agent','the agent','Hey the agent, are you there?','Hey the agent','the agent'];
+function show(){document.getElementById('progress').textContent=i>=TOTAL?'Done. the agent has your voice. You can close this page.':'Sample '+(i+1)+' of '+TOTAL;
  document.getElementById('prompt').textContent=i>=TOTAL?'':PHRASES[i%PHRASES.length];}
 var url=new URL('/voice',location.href);url.protocol='wss:';url.port='8766';
-mountMiraVoice({token:'lan',mount:document.getElementById('mira-voice'),url:url.href,
+mountthe agentVoice({token:'lan',mount:document.getElementById('mira-voice'),url:url.href,
  getThreadId:function(){return 'calibration:wake';},
  onMessage:function(e){if(e.type==='transcript')document.getElementById('heard').textContent='Heard: '+e.text;
   if(e.type==='done'&&e.status==='complete'){i++;show();}}});

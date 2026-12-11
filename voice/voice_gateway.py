@@ -1,4 +1,4 @@
-"""Mira V2 always-on and push-to-talk gateway. Install beside server.py and vault_tools.py."""
+"""the agent V2 always-on and push-to-talk gateway. Install beside server.py and vault_tools.py."""
 import asyncio
 import contextlib
 import copy
@@ -67,7 +67,7 @@ def tls_context(ip, directory=BASE):
             with tempfile.TemporaryDirectory(dir=directory) as tmp:
                 k, c = Path(tmp, "key.pem"), Path(tmp, "cert.pem")
                 subprocess.run(["openssl", "req", "-x509", "-newkey", "rsa:3072", "-sha256",
-                                "-nodes", "-days", "365", "-subj", "/CN=Mira Voice",
+                                "-nodes", "-days", "365", "-subj", "/CN=the agent Voice",
                                 "-addext", f"subjectAltName=IP:{ip}",
                                 "-addext", "extendedKeyUsage=serverAuth",
                                 "-keyout", k, "-out", c], check=True, capture_output=True)
@@ -656,7 +656,7 @@ class Gateway:
                     first = False
                 await queue.put(words)
 
-        for round_index in range(6):
+        for round_index in range(10):
             # Ordinary replies stream on their first request, tools included.
             # After the first tool delta, completion buffers only structured calls
             # and suppresses content for the rest of that round.
@@ -692,8 +692,8 @@ class Gateway:
                 if label == "wake":
                     enroll = BASE / "training/enroll"
                     enroll.mkdir(parents=True, exist_ok=True)
-                    n = len(list(enroll.glob("operator-*.wav"))) + 1
-                    with _wave.open(str(enroll / f"operator-{n:02d}.wav"), "wb") as w:
+                    n = len(list(enroll.glob("josh-*.wav"))) + 1
+                    with _wave.open(str(enroll / f"josh-{n:02d}.wav"), "wb") as w:
                         w.setnchannels(1); w.setsampwidth(2); w.setframerate(16000)
                         w.writeframes(calib_pcm)
                     result = {"ok": True, "enrolled": n}

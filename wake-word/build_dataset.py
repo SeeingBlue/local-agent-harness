@@ -73,11 +73,11 @@ def main():
     voices=VALID_VOICES if args.validation else TRAIN_VOICES
     X=[];Y=[];groups=[];sources=[]
     for voice in voices:
-        for phrase in ['Mira.','Mira!','Hey Mira.']+HARD:
+        for phrase in ['the agent.','the agent!','Hey the agent.']+HARD:
             for speed in [.8,1,1.2]:
                 x,sr=tts.create(phrase,voice=voice,speed=speed,lang='en-us');assert sr==24000
                 x=resample_poly(x,2,3)
-                positive=phrase in ['Mira.','Mira!','Hey Mira.']
+                positive=phrase in ['the agent.','the agent!','Hey the agent.']
                 for _ in range(args.variants if positive else max(1,args.variants//8)):
                     # Random alignment and acoustic augmentations; positive targets
                     # are windows 80–400 ms after the known synthetic phrase ends.
@@ -92,7 +92,7 @@ def main():
             if not m.isfile() or not m.name.endswith('.flac'):continue
             data=archive.extractfile(m).read();x,sr=sf.read(io.BytesIO(data),dtype='float32');assert sr==16000
             # All negative files in train/dev remain in their official split.
-            # Review hard-negative labels if a recording actually contains Mira.
+            # Review hard-negative labels if a recording actually contains the agent.
             for at,feat in windows(features,np.pad(x,(16000,8000))):
                 X.append(feat);Y.append(0);groups.append(m.name.split('/')[-3])
             sources.append({'member':m.name,'sha256':hashlib.sha256(data).hexdigest()})

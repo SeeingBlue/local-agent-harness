@@ -1,4 +1,4 @@
-/* Dashboard integration: window.mountMiraVoice({mount, url, getThreadId, onMessage}).
+/* Dashboard integration: window.mountthe agentVoice({mount, url, getThreadId, onMessage}).
    onMessage receives display events only. See BUILD.md for a complete splice. */
 (() => {
   "use strict";
@@ -67,7 +67,7 @@
     return Uint8Array.from(id.replaceAll("-", "").match(/../g), h => parseInt(h, 16));
   }
 
-  window.mountMiraVoice = function ({mount, url, getThreadId, onMessage, token}) {
+  window.mountthe agentVoice = function ({mount, url, getThreadId, onMessage, token}) {
     if (!mount || typeof getThreadId !== "function" || typeof onMessage !== "function") {
       throw new TypeError("Voice needs a mount, current thread getter and chat display callback.");
     }
@@ -305,12 +305,12 @@
         enable.hidden = true;
         always.disabled = !m.always_on;
         mute.disabled = false;
-        wakePhrase = m.wake_phrase || "Mira";
+        wakePhrase = m.wake_phrase || "the agent";
         state("Ready");
         return;
       }
       if (m.type === "proactive") {
-        state("Mira");
+        state("the agent");
         if (onMessage) onMessage({type: "reply", text: m.text, proactive: true});
         const audio = new Audio("data:audio/wav;base64," + m.wav);
         audio.play().catch(() => {});
@@ -451,7 +451,7 @@
     });
     listen(window, "keyup", e => { if (e.code === "Space") release("space"); });
     listen(window, "blur", () => { if (!autoStream) cancel(); });
-    listen(document, "visibilitychange", () => { document.title = document.hidden && autoStream ? "Mira listening" : document.title.replace(/^Mira listening$/, "Mira"); });
+    listen(document, "visibilitychange", () => { document.title = document.hidden && autoStream ? "the agent listening" : document.title.replace(/^the agent listening$/, "the agent"); });
     listen(window, "pagehide", () => disconnect("Voice off"));
     const ticker = setInterval(() => {
       if (autoStream && String(getThreadId()) !== autoStream.cid) { disconnect("Thread changed · microphone muted"); return; }
