@@ -1,0 +1,1559 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<title>Mira</title>
+<style>
+/* ------------------------------------------------------------------
+   Mira dashboard, rev 2 (2026-12-11). Dark only. Tokens unchanged from
+   rev 1; epistemic colours are categorical slots 1-3, validated on the
+   dark surface (worst adjacent CVD dE 9.4). Hypothesis is never a colour:
+   it is a dashed outline, because it is not a fact.
+   ------------------------------------------------------------------ */
+*{box-sizing:border-box}
+:root{
+  color-scheme:dark;
+  --page:#0f0f0e; --surface:#1a1a19; --surface-2:#201f1e; --sunken:#141413;
+  --line:rgba(255,255,255,.07); --line-2:rgba(255,255,255,.12); --line-3:rgba(255,255,255,.22);
+  --ink:#f0efec; --ink-2:#c3c2b7; --muted:#898781; --faint:#5f5e5a;
+  --grid:#2c2c2a; --base:#383835; --track:#262624;
+  --s1:#3987e5; --s2:#d95926; --s3:#199e70; --s4:#c98500; --neutral:#5f5e5a;
+  --act:#3987e5; --act-hi:#5598e7; --act-dim:#184f95; --act-wash:rgba(57,135,229,.14);
+  --t1:#184f95; --t2:#3987e5; --t3:#86b6ef;
+  --e-obs:var(--s1); --e-der:var(--s3); --e-self:var(--s2);
+  --good:#0ca30c; --warn:#fab219; --serious:#ec835a; --crit:#d03b3b;
+  --r:10px;
+  --sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono","JetBrains Mono","Cascadia Mono",Menlo,Consolas,monospace;
+}
+html{scroll-behavior:smooth;background:var(--page)}
+body{margin:0;font:14px/1.45 var(--sans);color:var(--ink-2);background:var(--page);-webkit-font-smoothing:antialiased}
+button,input,textarea{font:inherit}
+:focus-visible{outline:2px solid var(--act);outline-offset:2px;border-radius:6px}
+::selection{background:rgba(57,135,229,.35);color:var(--ink)}
+.mono{font-family:var(--mono)} .num{font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)} .faint{color:var(--faint)} .ink{color:var(--ink)}
+.small{font-size:12.5px} .xs{font-size:11.5px}
+[hidden]{display:none!important}
+.blank{color:var(--faint);cursor:help}
+a{color:var(--ink-2)}
+
+/* ---------- top bar ---------- */
+.topbar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:18px;height:48px;padding:0 18px;
+  background:rgba(15,15,14,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:9px;color:var(--ink);font-weight:600;font-size:14px;text-decoration:none;white-space:nowrap}
+.mark{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--ink-2);position:relative;flex:none}
+.mark::after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--act)}
+.nav{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.nav a{color:var(--muted);text-decoration:none;padding:5px 9px;border-radius:7px;font-size:13px;white-space:nowrap;position:relative}
+.nav a:hover{color:var(--ink);background:rgba(255,255,255,.04)}
+.nav a .k{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-right:6px}
+.nav a.active{color:var(--ink)}
+.nav a.active::after{content:"";position:absolute;left:9px;right:9px;bottom:-8px;height:2px;border-radius:2px;background:var(--act)}
+.top-right{margin-left:auto;display:flex;align-items:center;gap:10px;position:relative}
+.src{display:flex;align-items:center;gap:7px;font-size:12.5px;color:var(--muted);white-space:nowrap}
+.src .dot{width:7px;height:7px;border-radius:50%;background:var(--faint)}
+.src.live .dot{background:var(--good)} .src.stale .dot{background:var(--warn)}
+.micflag{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--ink);border:1px solid rgba(57,135,229,.55);background:var(--act-wash);border-radius:999px;padding:2px 9px 2px 7px;white-space:nowrap}
+.micflag svg{width:13px;height:13px;color:var(--act-hi)}
+.btn{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink-2);background:transparent;border:1px solid var(--line-2);border-radius:8px;padding:4px 10px;cursor:pointer;white-space:nowrap}
+.btn:hover{color:var(--ink);border-color:var(--line-3);background:rgba(255,255,255,.03)}
+.btn svg{width:14px;height:14px}
+.btn:disabled{opacity:.45;cursor:default}
+.pop{position:absolute;top:40px;right:0;z-index:60;width:360px;max-height:70vh;overflow:auto;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;padding:12px 14px;box-shadow:0 18px 40px -12px rgba(0,0,0,.7);font-size:12.5px}
+.pop dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}
+.pop dt{color:var(--muted)} .pop dd{margin:0;color:var(--ink-2);word-break:break-word}
+.pop h4{margin:12px 0 4px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.pop ul{margin:0;padding-left:16px}
+.pop li{margin:1px 0}
+
+/* ---------- layout ---------- */
+main{max-width:1440px;margin:0 auto;padding:12px 18px 80px}
+.section{scroll-margin-top:58px;padding-top:30px}
+.sec-head{display:flex;align-items:baseline;flex-wrap:wrap;gap:4px 14px;margin-bottom:10px}
+.sec-head h2{margin:0;font-size:16px;font-weight:600;color:var(--ink)}
+.sec-num{font-family:var(--mono);font-size:11px;font-weight:400;color:var(--faint);margin-right:9px}
+.sec-head .sub{color:var(--muted);font-size:12.5px}
+.sec-head .meta{margin-left:auto;display:flex;align-items:center;gap:6px 14px;font-size:12px;color:var(--muted)}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:12px 14px;min-width:0}
+.panel-head{display:flex;align-items:center;gap:10px;margin-bottom:10px;min-height:18px}
+.panel-head h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted)}
+.panel-head .aside{margin-left:auto;font-size:12px;color:var(--muted);text-align:right}
+.g2{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{display:grid;gap:12px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.lbl{font-size:11px;color:var(--muted);letter-spacing:.03em}
+.empty{color:var(--muted);font-size:12.5px}
+.notice{font-size:12.5px;color:var(--muted);border:1px dashed var(--line-2);border-radius:9px;padding:7px 11px;margin:0 0 10px}
+.notice b{color:var(--ink-2);font-weight:600}
+.tag{display:inline-block;font-family:var(--mono);font-size:10.5px;line-height:16px;color:var(--muted);border:1px solid var(--line-2);border-radius:5px;padding:0 5px;white-space:nowrap}
+.path{font-family:var(--mono);font-size:10.5px;color:var(--faint);word-break:break-all}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;font-size:12.5px;margin:8px 0 0}
+.kv dt{color:var(--muted)} .kv dd{margin:0;color:var(--ink-2);text-align:right;font-variant-numeric:tabular-nums}
+.st{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--ink-2);white-space:nowrap}
+.st svg{width:13px;height:13px;flex:none}
+.st.ok svg{color:var(--good)} .st.warn svg{color:var(--warn)} .st.crit svg{color:var(--crit)} .st.pending svg,.st.quiet svg{color:var(--muted)}
+.meter{position:relative;height:5px;background:var(--track);border-radius:3px;overflow:hidden;flex:1;min-width:30px}
+.meter>span{display:block;height:100%;background:var(--act);border-radius:3px;transition:width .8s cubic-bezier(.3,.7,.3,1)}
+.meter.dim>span{background:var(--act-dim)}
+.meter>i.thr{position:absolute;top:0;bottom:0;width:1px;background:var(--ink-2);opacity:.7}
+.seg{display:flex;gap:2px;height:10px}
+.seg>span{display:block;height:100%;min-width:3px}
+.seg>span:first-child{border-radius:3px 0 0 3px} .seg>span:last-child{border-radius:0 3px 3px 0} .seg>span:only-child{border-radius:3px}
+.seg .x-obs{background:var(--e-obs)} .seg .x-der{background:var(--e-der)} .seg .x-self{background:var(--e-self)}
+.seg .x-hyp,.seg .x-q{background:repeating-linear-gradient(135deg,var(--base) 0 3px,var(--track) 3px 6px)}
+.seg .x-kept{background:var(--act)} .seg .x-d,.seg .x-none{background:var(--track);box-shadow:inset 0 0 0 1px var(--line-2)}
+.legend{display:flex;flex-wrap:wrap;gap:3px 12px;margin-top:6px;font-size:11.5px;color:var(--ink-2)}
+.legend span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.legend .v{color:var(--muted);font-variant-numeric:tabular-nums}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:2px}
+.legend i.x-kept{background:var(--act)} .legend i.x-d,.legend i.x-none{background:var(--track);box-shadow:inset 0 0 0 1px var(--line-2)}
+.legend i.x-q,.legend i.x-hyp{background:repeating-linear-gradient(135deg,var(--base) 0 2px,var(--track) 2px 4px)}
+.pips{display:inline-flex;gap:3px;align-items:center}
+.pips i{width:12px;height:6px;border-radius:2px;background:var(--track);box-shadow:inset 0 0 0 1px var(--line-2)}
+.pips i.on{background:var(--act);box-shadow:none}
+.pips.full i.on{background:var(--ink-2)}
+.pips.ghost i{background:none;box-shadow:inset 0 0 0 1px var(--line-2);opacity:.6}
+/* epistemic chip: glyph + word, never colour alone */
+.epi{display:inline-flex;align-items:center;gap:4px;font-family:var(--mono);font-size:10px;letter-spacing:.03em;color:var(--muted);white-space:nowrap;cursor:help;vertical-align:1px}
+.eg{flex:none}
+.eg-observed{fill:var(--e-obs)} .eg-derived{fill:var(--e-der)} .eg-self{fill:var(--e-self);color:var(--e-self)}
+.eg .o{fill:none;stroke:currentColor;stroke-width:1.2} .eg-hypothesis{color:var(--muted)} .eg .dash{stroke-dasharray:2 1.6}
+.withheld{font-size:11.5px;color:var(--faint);margin-top:6px}
+
+/* ---------- 01 talk: chat + presence ---------- */
+.talk{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(330px,1fr);gap:12px;align-items:start;scroll-margin-top:58px}
+.chat{display:flex;flex-direction:column;height:max(500px,calc(100vh - 74px));padding:0;overflow:hidden}
+.chat-head{display:flex;align-items:center;gap:8px;padding:9px 12px;border-bottom:1px solid var(--line);position:relative}
+.chat-head .meta{margin-left:auto;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#thread-btn{max-width:300px} #thread-btn span{overflow:hidden;text-overflow:ellipsis}
+.thread-pop{left:12px;right:auto;width:320px;padding:6px}
+.chat-list{display:flex;flex-direction:column;gap:2px}
+.thr{display:flex;align-items:center;gap:6px;padding:6px 8px;border-radius:7px;cursor:pointer;font-size:13px;color:var(--ink-2)}
+.thr:hover{background:rgba(255,255,255,.05)} .thr.cur{background:var(--act-wash);color:var(--ink)}
+.thr .t{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.thr button{border:0;background:none;color:var(--muted);cursor:pointer;font-size:15px;line-height:1;padding:0 3px;border-radius:4px}
+.thr button:hover{color:var(--ink)}
+.chat-log{flex:1;overflow-y:auto;display:flex;flex-direction:column;gap:8px;padding:12px 14px;scrollbar-width:thin;scrollbar-color:var(--base) transparent}
+.msg{max-width:80%;padding:8px 12px;border-radius:12px;line-height:1.45;white-space:pre-wrap;word-wrap:break-word;font-size:14px}
+.msg.me{align-self:flex-end;background:#2c64b4;color:#fff;border-bottom-right-radius:4px}
+.msg.her{align-self:flex-start;background:var(--surface-2);color:var(--ink);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg.voice::before{content:"voice";display:block;font-family:var(--mono);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;opacity:.6;margin-bottom:2px}
+.msg.pending{color:var(--muted)}
+.msg.sys{align-self:center;background:none;border:1px dashed var(--line-2);color:var(--muted);font-size:12.5px;max-width:92%}
+.chat-form{display:flex;gap:8px;padding:10px 12px 8px;border-top:1px solid var(--line)}
+.chat-form textarea{flex:1;resize:none;min-height:40px;max-height:160px;padding:9px 12px;border-radius:10px;border:1px solid var(--line-2);background:var(--sunken);color:var(--ink);font-size:14.5px;line-height:1.4;outline:none}
+.chat-form textarea:focus{border-color:var(--act);box-shadow:0 0 0 3px rgba(57,135,229,.18)}
+.send{padding:0 16px;border-radius:10px;border:0;background:var(--act);color:#fff;font-size:14px;cursor:pointer}
+.send:disabled{opacity:.5;cursor:default}
+/* the voice client injects its own panel; style it to match */
+.voicebar{padding:0 12px 10px;font-size:12.5px}
+.voicebar>div{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.voicebar button{font-size:12px;color:var(--ink-2);background:transparent;border:1px solid var(--line-2);border-radius:999px;padding:3px 10px;cursor:pointer}
+.voicebar button:hover:not(:disabled){color:var(--ink);border-color:var(--line-3)}
+.voicebar button:disabled{opacity:.4;cursor:default}
+.voicebar button[aria-pressed="true"]{background:var(--act-wash);border-color:rgba(57,135,229,.6);color:var(--ink)}
+.voicebar label{display:inline-flex;align-items:center;gap:5px;color:var(--muted);font-size:12px}
+.voicebar output{margin-left:auto;color:var(--ink-2);font-size:12px}
+.voicebar.has-status output{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
+.voicebar[data-missing]{color:var(--muted)}
+
+.presence{display:flex;flex-direction:column;gap:10px}
+.pres-head{display:flex;align-items:center;flex-wrap:wrap;gap:4px 10px}
+.pres-head .name{font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+.pill{display:inline-flex;align-items:center;gap:7px;padding:2px 10px 2px 8px;border-radius:999px;border:1px solid var(--line-2);font-size:12px;color:var(--ink)}
+.pill .dot{width:7px;height:7px;border-radius:50%;background:var(--muted)}
+.pill.ok .dot{background:var(--good)} .pill.busy .dot{background:var(--act)} .pill.crit .dot{background:var(--crit)}
+.pres-meta{width:100%;font-size:12px;color:var(--muted)} .pres-meta b{color:var(--ink-2);font-weight:500}
+.core{position:relative;width:min(100%,300px);margin:0 auto;aspect-ratio:1}
+.dial{display:block;width:100%;height:100%;overflow:visible}
+.dial .ring{fill:none;stroke:var(--grid);stroke-width:1}
+.dial .hr{stroke:var(--base);stroke-width:1}
+.dial .hr.major{stroke:var(--muted)}
+.dial .hl{fill:var(--faint);font:9px var(--mono);text-anchor:middle;dominant-baseline:central}
+.dial .sleep{fill:none;stroke:rgba(57,135,229,.16);stroke-width:9;stroke-linecap:butt}
+.dial .tk{fill:var(--faint)} .dial .tk.on{fill:var(--act-hi)}
+.dial .wd{fill:none;stroke:var(--act-hi);stroke-width:1.3}
+.dial .sp{fill:var(--ink-2)}
+.dial .rt{fill:var(--ink-2)} .dial .rt.next{fill:var(--act-hi)}
+.dial .sat{fill:var(--act)}
+.dial .hand{stroke:var(--ink-2);stroke-width:1;opacity:.8} .dial .hand-dot{fill:var(--ink)}
+.dial .hit{fill:transparent}
+.orb-ring{fill:none;stroke:var(--faint);stroke-width:1.5}
+.orb-core{fill:var(--sunken);stroke:none}
+.orb-rip{fill:none;stroke:var(--act-hi);stroke-width:1;opacity:0;transform-box:fill-box;transform-origin:center}
+.orb-spin{fill:none;stroke:var(--act-hi);stroke-width:2;stroke-dasharray:28 200;opacity:0;transform-box:fill-box;transform-origin:center}
+.core-label{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:11.5px;color:var(--muted);text-align:center;pointer-events:none;white-space:nowrap}
+.core[data-voice="ready"] .orb-ring,.core[data-voice="armed"] .orb-ring{stroke:var(--act);animation:breathe 3.6s ease-in-out infinite}
+.core[data-voice="armed"] .core-label,.core[data-voice="ready"] .core-label{color:var(--ink-2)}
+.core[data-voice="wake"] .orb-ring{stroke:var(--act-hi);stroke-width:2.5}
+.core[data-voice="wake"] .orb-core{fill:rgba(57,135,229,.28)}
+.core[data-voice="listening"] .orb-ring{stroke:var(--act-hi);stroke-width:2}
+.core[data-voice="listening"] .orb-rip{animation:ripple 1.8s ease-out infinite}
+.core[data-voice="listening"] .orb-rip.b{animation-delay:.9s}
+.core[data-voice="listening"] .core-label,.core[data-voice="wake"] .core-label,.core[data-voice="speaking"] .core-label,.core[data-voice="thinking"] .core-label{color:var(--ink)}
+.core[data-voice="thinking"] .orb-ring{stroke:var(--act-dim)}
+.core[data-voice="thinking"] .orb-spin,.core[data-voice="connecting"] .orb-spin{opacity:1;animation:spin 1.3s linear infinite}
+.core[data-voice="speaking"] .orb-ring{stroke:var(--act-hi)}
+.core[data-voice="speaking"] .orb-core{fill:rgba(57,135,229,.42);transform-box:fill-box;transform-origin:center;animation:speak .9s ease-in-out infinite}
+.core[data-voice="error"] .orb-ring{stroke:var(--crit)}
+@keyframes breathe{0%,100%{opacity:.55}50%{opacity:1}}
+@keyframes ripple{from{transform:scale(1);opacity:.7}to{transform:scale(1.5);opacity:0}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes speak{0%,100%{transform:scale(1)}50%{transform:scale(1.07)}}
+.voice-cap{text-align:center;font-size:12px;color:var(--muted);margin-top:-4px;min-height:1.4em}
+.dial-legend{justify-content:center;color:var(--muted);margin-top:0}
+.dial-legend svg{width:10px;height:10px}
+.focus-strip{display:flex;align-items:center;justify-content:center;gap:7px;margin-top:6px;min-height:14px}
+.focus-strip .lbl{margin-right:2px}
+.focus-strip .fd{display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;cursor:default}
+.focus-strip .fd i{display:block;border-radius:50%;background:var(--act)}
+.vitals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vt{background:var(--sunken);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
+.vt .vl{font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;color:var(--muted);display:flex;align-items:center;gap:6px}
+.vt .vm{display:flex;align-items:baseline;gap:8px;margin-top:3px;color:var(--ink);font-size:17px;font-weight:600;min-width:0}
+.vt .vm .pips{align-self:center}
+.vt .vm .txt{font-size:13.5px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt .vs{font-size:11.5px;color:var(--muted);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.vt .vs a{color:var(--ink-2)}
+.brief{border:1px solid rgba(57,135,229,.4);background:var(--act-wash);border-radius:9px;padding:8px 10px}
+.brief .bh{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink);cursor:pointer;background:none;border:0;padding:0;width:100%;text-align:left}
+.brief .bh .c{margin-left:auto;color:var(--muted);font-size:12px}
+.brief ol{margin:6px 0 0;padding-left:18px;font-size:13px;color:var(--ink)}
+.brief li{margin:3px 0}
+.brief li .ask{color:var(--muted);font-size:11.5px}
+.brief li.idea{color:var(--ink-2);list-style:circle}
+.brief-none{font-size:12px;color:var(--muted)}
+.brief-wrap{display:flex;flex-direction:column;gap:8px;min-width:0}
+
+/* ---------- section internals ---------- */
+.arows{display:flex;flex-direction:column;gap:3px}
+.arow{display:grid;grid-template-columns:22px minmax(0,1fr) 90px 36px;gap:8px;align-items:center;font-size:12.5px;padding:2px 0}
+.arow .ak{font-family:var(--mono);font-size:10.5px;color:var(--faint)}
+.arow .at{display:flex;align-items:center;gap:6px;min-width:0}
+.arow .at .tt{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--ink)}
+.arow.dim .at .tt{color:var(--ink-2)}
+.arow .av{font-family:var(--mono);font-size:11px;color:var(--ink-2);text-align:right}
+.big-row{display:flex;align-items:center;gap:10px;margin-bottom:6px}
+.big-row .bn{font-size:20px;font-weight:600;color:var(--ink)}
+.rows{display:flex;flex-direction:column}
+.row{padding:7px 0;border-top:1px solid var(--line);font-size:12.5px;min-width:0}
+.row:first-child{border-top:0;padding-top:0}
+.row .tx{color:var(--ink);font-size:13px}
+.row .mt{font-size:11.5px;color:var(--muted);margin-top:2px;display:flex;flex-wrap:wrap;gap:3px 8px;align-items:center}
+.rt{display:grid;grid-template-columns:64px minmax(0,1fr);gap:10px}
+.rt .tm{font-family:var(--mono);font-size:15px;color:var(--ink);line-height:1.3}
+.rt .tm small{display:block;font-family:var(--sans);font-size:10.5px;color:var(--muted)}
+.store-grid{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));margin-top:10px}
+.store{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:10px 12px;min-width:0}
+.store.foundation{background:repeating-linear-gradient(135deg,rgba(255,255,255,.016) 0 6px,transparent 6px 12px),var(--sunken)}
+.store .r1{display:flex;align-items:baseline;gap:8px}
+.store .nm{color:var(--ink);font-weight:600;font-size:13px}
+.store .ct{margin-left:auto;font-size:20px;font-weight:600;color:var(--ink)}
+.store .ty{font-size:11.5px;color:var(--muted);margin-top:2px;min-height:1.4em}
+.store .ft{font-size:11px;color:var(--faint);margin-top:4px}
+.store details{margin-top:6px} .store summary{cursor:pointer;font-size:11.5px;color:var(--muted)}
+.store ul{list-style:none;margin:4px 0 0;padding:0;font-size:12px}
+.store ul li{padding:3px 0;border-top:1px solid var(--line)}
+.health{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:0;padding:0}
+.health>div{padding:10px 14px;border-left:1px solid var(--line);min-width:0}
+.health>div:first-child{border-left:0}
+.big{font-size:24px;font-weight:600;color:var(--ink);line-height:1.15}
+.mini{list-style:none;margin:4px 0 0;padding:0;font-size:12px}
+.mini li{display:flex;justify-content:space-between;gap:10px}
+.mini li b{color:var(--ink-2);font-weight:500;font-variant-numeric:tabular-nums}
+.stream{display:flex;flex-direction:column;max-height:460px;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--base) transparent}
+.entry{padding:7px 8px;margin:0 -8px;border-radius:8px;cursor:pointer}
+.entry:hover{background:rgba(255,255,255,.03)}
+.entry .when{font-size:11px;color:var(--muted);display:flex;gap:8px;align-items:center}
+.entry .tt{color:var(--ink);font-weight:500;margin:2px 0}
+.entry .body{color:var(--ink-2);font-size:12.5px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.entry.open .body{-webkit-line-clamp:unset;display:block}
+.who{font-family:var(--mono);font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-right:6px}
+.trait{padding:5px 0 2px}
+.trait .t1{display:flex;align-items:baseline;font-size:12.5px;color:var(--ink-2)}
+.trait .t1 .v{margin-left:auto;color:var(--ink);font-variant-numeric:tabular-nums}
+.trait .t1 .d{color:var(--muted);font-size:11px;margin-left:8px;min-width:38px;text-align:right;font-variant-numeric:tabular-nums}
+.trait .t2{display:grid;grid-template-columns:54px 1fr 54px;align-items:center;gap:6px;font-size:10.5px;color:var(--faint)}
+.trait .t2 .lo{text-align:right}
+.scale{position:relative;height:14px}
+.scale::before{content:"";position:absolute;left:0;right:0;top:6.5px;height:1px;background:var(--base)}
+.scale .bl{position:absolute;top:1px;width:1.5px;height:12px;margin-left:-.75px;background:var(--muted)}
+.scale .df{position:absolute;top:5px;height:3px;background:var(--act-dim);border-radius:2px}
+.scale .vd{position:absolute;top:2px;width:10px;height:10px;margin-left:-5px;border-radius:50%;background:var(--act);box-shadow:0 0 0 2px var(--surface)}
+.stack{display:flex;gap:2px;height:10px}
+.stack>span{display:block;height:100%;min-width:3px}
+.stack>span:first-child{border-radius:3px 0 0 3px} .stack>span:last-child{border-radius:0 3px 3px 0} .stack>span:only-child{border-radius:3px}
+.stack>span.free{background:var(--track)}
+.layers{display:flex;align-items:flex-end;gap:1px;height:36px;border-bottom:1px solid var(--base)}
+.layers span{flex:1;background:var(--act);opacity:.8;border-radius:2px 2px 0 0;min-height:2px}
+.flags{margin-top:8px;font-family:var(--mono);font-size:10.5px;color:var(--faint);word-break:break-word}
+.cue{display:flex;align-items:center;gap:8px;background:var(--sunken);border:1px solid var(--line-2);border-radius:10px;padding:0 12px;height:42px}
+.cue:focus-within{border-color:var(--act);box-shadow:0 0 0 3px rgba(57,135,229,.18)}
+.cue svg{width:15px;height:15px;color:var(--muted);flex:none}
+.cue input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:var(--ink);font-size:14.5px}
+.chips{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin-top:8px}
+.chip{font-size:12px;color:var(--ink-2);background:transparent;border:1px solid var(--line-2);border-radius:999px;padding:2px 10px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--act-wash);border-color:rgba(57,135,229,.55);color:var(--ink)}
+.chip .c{color:var(--muted);margin-left:5px}
+.results{list-style:none;margin:8px 0 0;padding:0}
+.res{display:grid;grid-template-columns:24px minmax(0,1fr) 170px;gap:12px;padding:8px 0;border-top:1px solid var(--line)}
+.res .rk{font-family:var(--mono);color:var(--faint);font-size:11.5px}
+.res .t{color:var(--ink);font-weight:500} .res .s{color:var(--ink-2);font-size:12.5px}
+.res mark{background:rgba(57,135,229,.24);color:var(--ink);border-radius:3px;padding:0 1px}
+.res .sc{text-align:right;font-family:var(--mono);font-size:11px;color:var(--muted)}
+.res .sc b{display:block;font-size:15px;color:var(--ink);font-weight:500}
+.res.below{opacity:.55}
+details.how{margin-top:10px;font-size:12.5px;color:var(--ink-2)} details.how summary{cursor:pointer;color:var(--muted)}
+details.how code{display:block;font-family:var(--mono);font-size:12px;color:var(--ink);background:var(--sunken);border-radius:6px;padding:6px 9px;margin:6px 0;white-space:pre-wrap}
+#tip{position:fixed;left:0;top:0;z-index:100;pointer-events:none;max-width:300px;background:#262624;color:var(--ink);border:1px solid var(--line-2);border-radius:8px;padding:6px 9px;font-size:12px;line-height:1.45;white-space:pre-line;box-shadow:0 10px 30px -10px rgba(0,0,0,.8)}
+#toast{position:fixed;left:18px;bottom:18px;z-index:100;background:var(--surface);border:1px solid var(--line-2);color:var(--ink);border-radius:10px;padding:9px 13px;font-size:13px;transition:opacity .3s}
+#toast.hide{opacity:0;pointer-events:none}
+
+@media (max-width:1100px){
+  .talk{grid-template-columns:minmax(0,1fr)}
+  .chat{height:max(460px,72vh)}
+  .presence{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:12px;align-items:start}
+  .pres-head{grid-column:1/-1}
+  .g3,.g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:720px){
+  .topbar{gap:10px;padding:0 10px} .src .t{display:none}
+  main{padding:10px 10px 60px}
+  .presence{display:flex}
+  .g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}
+  .health>div{border-left:0;border-top:1px solid var(--line)}
+  .res{grid-template-columns:20px minmax(0,1fr)} .res .sc{grid-column:2;text-align:left}
+  .msg{max-width:92%}
+}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="#talk"><i class="mark" aria-hidden="true"></i><span id="brand-name">Mira</span></a>
+  <nav class="nav" id="nav" aria-label="Sections">
+    <a href="#talk"><span class="k">1</span>Talk</a>
+    <a href="#mind"><span class="k">2</span>Mind</a>
+    <a href="#plan"><span class="k">3</span>Plan</a>
+    <a href="#memory"><span class="k">4</span>Memory</a>
+    <a href="#self"><span class="k">5</span>Self</a>
+    <a href="#system"><span class="k">6</span>System</a>
+    <a href="#recall"><span class="k">7</span>Recall</a>
+  </nav>
+  <div class="top-right">
+    <span class="micflag" id="micflag" hidden><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><rect x="5.5" y="1.8" width="5" height="8" rx="2.5"/><path d="M3.3 7.8a4.7 4.7 0 0 0 9.4 0M8 12.5v1.8"/></svg><span id="micflag-t">Mic live</span></span>
+    <div class="src" id="src"><i class="dot"></i><span class="t" id="src-text">Loading</span></div>
+    <button class="btn" id="data-btn" aria-expanded="false" aria-controls="data-pop">Data</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+    <div class="pop" id="data-pop" hidden></div>
+  </div>
+</header>
+
+<main id="main">
+<section id="talk" class="talk" aria-label="Talk to Mira">
+  <div class="panel chat" id="chat">
+    <div class="chat-head">
+      <button class="btn" id="thread-btn" aria-expanded="false" aria-controls="thread-pop"><span id="thread-title">Threads</span><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6l4 4 4-4"/></svg></button>
+      <div class="pop thread-pop" id="thread-pop" hidden><div id="chat-list" class="chat-list" role="list"></div></div>
+      <button class="btn" id="chat-new" type="button">New chat</button>
+      <span class="meta" id="chat-speed"></span>
+    </div>
+    <div id="chat-log" class="chat-log" aria-live="polite"></div>
+    <form class="chat-form" id="chat-form" autocomplete="off">
+      <textarea id="chat-input" rows="1" placeholder="Message Mira" aria-label="Message Mira"></textarea>
+      <button class="send" id="chat-send" type="submit">Send</button>
+    </form>
+    <div id="mira-voice" class="voicebar" aria-label="Voice controls"></div>
+  </div>
+  <aside class="panel presence" id="presence" aria-label="Mira now"></aside>
+</section>
+<section class="section" id="mind" aria-labelledby="mind-h"></section>
+<section class="section" id="plan" aria-labelledby="plan-h"></section>
+<section class="section" id="memory" aria-labelledby="memory-h"></section>
+<section class="section" id="self" aria-labelledby="self-h"></section>
+<section class="section" id="system" aria-labelledby="system-h"></section>
+<section class="section" id="recall" aria-labelledby="recall-h"></section>
+<noscript><p class="notice">This dashboard needs JavaScript.</p></noscript>
+</main>
+
+<div id="tip" role="tooltip" hidden></div>
+<div id="toast" class="hide" role="status" aria-live="polite"></div>
+
+<!-- Embedded snapshot of state.json: shown only when the live file cannot be
+     fetched (opened as a file, or the fetch fails). Labelled "Snapshot" in the
+     top bar, never "Live". Refresh with: python3 -I tools/embed_state.py -->
+<script type="application/json" id="state-snapshot">{}</script>
+
+<script>
+(() => {
+'use strict';
+
+/* =====================================================================
+   Helpers. Vault and chat text is data: always textContent, never HTML.
+   ===================================================================== */
+const SVGNS = 'http://www.w3.org/2000/svg';
+const $ = (s, r = document) => r.querySelector(s);
+const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
+function h(tag, props, ...kids) { const el = document.createElement(tag); setProps(el, props); add(el, kids); return el; }
+function sv(tag, props, ...kids) { const el = document.createElementNS(SVGNS, tag); setProps(el, props); add(el, kids); return el; }
+function setProps(el, props) {
+  if (!props) return;
+  for (const [k, v] of Object.entries(props)) {
+    if (v == null || v === false) continue;
+    if (k === 'class') el.setAttribute('class', v);
+    else if (k === 'text') el.textContent = v;
+    else if (k === 'style') { if (typeof v === 'string') el.style.cssText = v; else for (const [a, b] of Object.entries(v)) el.style.setProperty(a, b); }
+    else if (k === 'dataset') { for (const [a, b] of Object.entries(v)) if (b != null) el.dataset[a] = b; }
+    else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2), v);
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+}
+function add(el, kids) {
+  for (const c of kids.flat(Infinity)) {
+    if (c == null || c === false || c === '') continue;
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)));
+  }
+}
+const frag = (...k) => { const f = document.createDocumentFragment(); add(f, k); return f; };
+const fill = (el, ...k) => { el.replaceChildren(); add(el, k); return el; };   // replaceChildren() would print arrays and null as text
+
+const ICONS = {
+  ok: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 1 0 0-12.5Z', 'M5.3 8.2l1.9 1.9 3.6-4'],
+  warn: ['M8 2.3l6.2 10.9H1.8Z', 'M8 6.5v3.1', 'M8 11.4v.1'],
+  crit: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 1 0 0-12.5Z', 'M5.8 5.8l4.4 4.4', 'M10.2 5.8l-4.4 4.4'],
+  pending: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 1 0 0-12.5Z', 'M8 4.6V8l2.3 1.5'],
+  quiet: ['M8 1.75a6.25 6.25 0 1 0 0 12.5a6.25 6.25 0 1 0 0-12.5Z', 'M5.2 8h5.6'],
+  search: ['M7 2.5a4.5 4.5 0 1 0 0 9a4.5 4.5 0 1 0 0-9Z', 'M10.4 10.4l3.1 3.1'],
+};
+function icon(name) {
+  return sv('svg', { viewBox: '0 0 16 16', fill: 'none', stroke: 'currentColor', 'stroke-width': '1.5', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' },
+    (ICONS[name] || []).map(d => sv('path', { d })));
+}
+// Status: icon + label, colour never carries meaning alone. 'quiet' is the designed-silence state, not a warning.
+const status = (kind, label) => h('span', { class: `st ${kind}` }, icon(kind), h('span', { text: label }));
+
+const BL = '—';
+const num = x => (typeof x === 'number' && isFinite(x)) ? x : null;
+const nf = new Intl.NumberFormat('en-US');
+const fmtInt = n => num(n) == null ? BL : nf.format(Math.round(n));
+const pct = (x, d = 0) => num(x) == null ? BL : (x * 100).toFixed(d) + '%';
+const f2 = x => num(x) == null ? BL : x.toFixed(2);
+const fGiB = mib => num(mib) == null ? BL : (mib / 1024).toFixed(1) + ' GiB';
+const fK = n => n >= 1000 ? (n / 1000).toFixed(1) + 'k' : String(n);
+const fClock = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', hour12: false });
+const fDay = new Intl.DateTimeFormat('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+const fDate = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+const now = () => Date.now();
+const T = iso => { if (iso == null || iso === '') return NaN; const t = Date.parse(iso); return isFinite(t) ? t : NaN; };
+const fmtClock = t => isFinite(t) ? fClock.format(t) : BL;
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const sum = a => a.reduce((x, y) => x + (num(y) || 0), 0);
+const basename = p => String(p || '').split('/').pop().replace(/\.md$/, '');
+function dayLabel(t) {
+  if (!isFinite(t)) return BL;
+  const s = x => { const d = new Date(x); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); };
+  const diff = Math.round((s(t) - s(now())) / 864e5);
+  return diff === 0 ? 'Today' : diff === -1 ? 'Yesterday' : diff === 1 ? 'Tomorrow' : fDay.format(t);
+}
+function fmtDur(ms) {
+  const s = Math.max(0, Math.round(Math.abs(ms) / 1000));
+  const d = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60);
+  return d ? `${d}d ${hh}h` : hh ? `${hh}h ${mm}m` : mm ? `${mm}m` : `${s}s`;
+}
+function rel(t) {
+  if (!isFinite(t)) return BL;
+  const d = t - now();
+  if (Math.abs(d) < 45000) return d <= 0 ? 'just now' : 'in <1m';
+  return d < 0 ? `${fmtDur(-d)} ago` : `in ${fmtDur(d)}`;
+}
+const relSpan = t => h('span', { dataset: { rel: isFinite(t) ? String(t) : null }, text: rel(t) });
+const ls = {
+  get(k) { try { return localStorage.getItem('mira-dash.' + k); } catch { return null; } },
+  set(k, v) { try { localStorage.setItem('mira-dash.' + k, v); } catch {} },
+};
+const miss = path => `Not in state.json: ${path}`;
+const blank = why => h('span', { class: 'blank', 'data-tip': why || 'No data', text: BL });
+const panel = (title, ...aside) => h('div', { class: 'panel' }, h('div', { class: 'panel-head' }, h('h3', { text: title }), aside.flat().filter(x => x != null && x !== '').length ? h('span', { class: 'aside' }, aside) : null));
+const empty = (text, tip) => h('div', { class: 'empty', 'data-tip': tip || null, text });
+function kv(rows) {   // rows: [label, value(Node|string), tip?]
+  return h('dl', { class: 'kv' }, rows.filter(Boolean).map(([k, v, tip]) => [h('dt', { text: k }),
+    h('dd', null, v === BL || v == null ? blank(tip) : v)]));
+}
+function pipsEl(n, cap, tip) {
+  if (num(cap) == null || cap <= 0 || cap > 24) return h('span', { class: 'pips ghost', 'data-tip': tip || 'Cap not exported' }, [0, 1, 2, 3].map(() => h('i')));
+  const used = num(n);
+  return h('span', { class: 'pips' + (used != null && used >= cap ? ' full' : ''), role: 'img', 'aria-label': `${used ?? 'unknown'} of ${cap}`, 'data-tip': tip || null },
+    Array.from({ length: cap }, (_, i) => h('i', { class: used != null && i < used ? 'on' : '' })));
+}
+
+/* Epistemic tags: observed / derived / self / hypothesis. Glyph + word. */
+const EPI = {
+  observed: { tip: 'Observed: taken from a record (something the operator said or a tool returned).', cls: 'x-obs' },
+  derived: { tip: 'Derived: inferred from observed items.', cls: 'x-der' },
+  self: { tip: 'Self: Mira’s statement about herself.', cls: 'x-self' },
+  hypothesis: { tip: 'Hypothesis: unverified, held in quarantine. Never shown here as fact.', cls: 'x-hyp' },
+};
+const epiOf = x => { if (!x || typeof x !== 'object') return null; const e = x.epistemic ?? x['x-mira-epistemic'] ?? x.x_mira_epistemic; return EPI[e] ? e : null; };
+const isHyp = x => !!x && (x.quarantined === true || epiOf(x) === 'hypothesis');
+function epiGlyph(e) {
+  const s = sv('svg', { viewBox: '0 0 10 10', width: 10, height: 10, class: 'eg eg-' + e, 'aria-hidden': 'true' });
+  if (e === 'observed') s.append(sv('circle', { cx: 5, cy: 5, r: 4 }));
+  else if (e === 'derived') s.append(sv('path', { d: 'M5 .7L9.3 5 5 9.3.7 5Z' }));
+  else if (e === 'self') s.append(sv('circle', { cx: 5, cy: 5, r: 3.9, class: 'o' }), sv('path', { d: 'M5 1.1A3.9 3.9 0 0 0 5 8.9Z' }));
+  else s.append(sv('circle', { cx: 5, cy: 5, r: 3.9, class: 'o dash' }));
+  return s;
+}
+const epiChip = e => e ? h('span', { class: 'epi', 'data-tip': EPI[e].tip }, epiGlyph(e), e) : null;
+// Split a list into facts and withheld hypotheses.
+function facts(list) { const keep = [], held = []; for (const x of list || []) (isHyp(x) ? held : keep).push(x); return [keep, held.length]; }
+const withheldNote = n => n ? h('div', { class: 'withheld' }, epiGlyph('hypothesis'), ` ${n} hypothesis item${n === 1 ? '' : 's'} withheld (quarantine)`) : null;
+
+/* =====================================================================
+   View model: tolerate the exporter's real shapes (path/type, entries,
+   briefs as a list) and the proposed v0.2 additions. Never fill gaps.
+   ===================================================================== */
+const app = { S: null, V: null, origin: '', fetchOk: false, lastFetch: 0, stale: false, open: new Set(),
+  voice: { kind: 'none', text: '', wake: null }, lastTps: null, recall: null, filters: null, cue: '', ignored: [] };
+
+function chunk(c) {
+  const id = c.id || c.path || '';
+  return { id, store: c.store || (id.includes('/') ? id.split('/')[0] : null), kind: c.kind || c.type || null,
+    title: c.title || basename(id) || '(untitled)', activation: num(c.activation), slot: num(c.slot), epi: epiOf(c), raw: c };
+}
+function repeatNext(at, rep) {
+  if (!isFinite(at) || rep == null) return NaN;
+  if (typeof rep === 'number' && rep > 0) return at + Math.ceil(Math.max(0, now() - at) / (rep * 1000)) * rep * 1000;
+  const r = String(rep).toLowerCase().trim();
+  const d = new Date(at); let guard = 0;
+  const step = r === 'daily' ? (x => x.setDate(x.getDate() + 1)) : r === 'weekly' ? (x => x.setDate(x.getDate() + 7))
+    : r === 'hourly' ? (x => x.setHours(x.getHours() + 1)) : r === 'weekdays' ? (x => { do x.setDate(x.getDate() + 1); while (x.getDay() === 0 || x.getDay() === 6); }) : null;
+  if (step) { while (d.getTime() <= now() && guard++ < 5000) step(d); return d.getTime(); }
+  const m = /^p(?:(\d+)d)?(?:t(?:(\d+)h)?(?:(\d+)m)?)?$/i.exec(r);
+  if (m && (m[1] || m[2] || m[3])) { const ms = ((+m[1] || 0) * 86400 + (+m[2] || 0) * 3600 + (+m[3] || 0) * 60) * 1000; return at + Math.ceil(Math.max(0, now() - at) / ms) * ms; }
+  return NaN;   // unknown repeat format: show it raw, compute nothing
+}
+function routineOf(i) {
+  const cue = i.cue || {};
+  const at = T(i.at ?? cue.at);
+  const repeat = i.repeat ?? cue.repeat ?? null;
+  let next = T(i.next_fire_at), computed = false;
+  if (!isFinite(next)) {   // not exported: roll `at` forward by the repeat rule, and say so (≈) wherever it is shown
+    next = repeat != null ? repeatNext(at, repeat) : at;
+    computed = repeat != null && isFinite(next) && next !== at;
+  }
+  return { text: i.text || i.title || basename(i.id), at, repeat, next, computed, last: T(i.last_fired_at), fired: num(i.fired_count), status: i.status, raw: i };
+}
+const isTimed = i => !!i && (i.at != null || i.repeat != null || i.next_fire_at != null || (i.cue && (i.cue.type === 'time' || i.cue.at != null)));
+
+const dayKey = t => { const d = new Date(t); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function norm(S) {
+  const V = { S, held: {} };
+  // "today" counters are the export's day; if that is not the viewer's day, say which day they are.
+  V.gen = T(S.generated_at);
+  V.dayOk = !isFinite(V.gen) || dayKey(V.gen) === dayKey(now());
+  V.dayWord = V.dayOk ? 'today' : 'on ' + fDay.format(V.gen);
+  V.ref = isFinite(V.gen) ? Math.min(V.gen, now()) : now();   // "as of" time for overdue checks
+  const W = S.working || {};
+  let focus = (W.focus || []).map(chunk), act = (W.activated || []).map(chunk);
+  const fIds = new Set(focus.map(c => c.id));
+  act = act.filter(c => !fIds.has(c.id));             // the exporter repeats focus inside activated
+  const hypC = c => c.epi === 'hypothesis' || c.raw.quarantined === true;
+  V.held.focus = focus.filter(hypC).length; focus = focus.filter(c => !hypC(c));
+  V.held.act = act.filter(hypC).length; act = act.filter(c => !hypC(c));
+  V.focus = focus.sort((a, b) => (a.slot ?? 99) - (b.slot ?? 99) || (b.activation ?? -1e9) - (a.activation ?? -1e9));
+  V.act = act.sort((a, b) => (b.activation ?? -1e9) - (a.activation ?? -1e9));
+  const self = S.self || {};
+  [V.journal, V.held.journal] = facts(self.journal);
+  [V.prefs, V.held.prefs] = facts(self.preferences);
+  const P = S.prediction || {};
+  const open = (P.intentions || []).filter(i => !['done', 'cancelled', 'canceled', 'expired'].includes(i.status));
+  V.routines = open.filter(isTimed).map(routineOf).sort((a, b) => (isFinite(a.next) ? a.next : 9e15) - (isFinite(b.next) ? b.next : 9e15));
+  V.intents = open.filter(i => !isTimed(i));
+  [V.expect, V.held.expect] = facts(P.expectations);
+  const R = S.rhythm || null;
+  V.rhythm = R; V.ticks = R && R.ticks || null; V.wander = R && R.wandering || null; V.sleep = R && R.sleep || null;
+  V.proactive = S.proactive || null; V.voiceCfg = S.voice || null;
+  V.brief = S.brief || null;
+  V.briefs = Array.isArray(P.briefs) ? P.briefs : (P.briefs && typeof P.briefs === 'object' ? [P.briefs.last, P.briefs.next].filter(Boolean) : []);
+  const ri = S.recall_index || {};
+  [V.recallItems, V.held.recall] = facts(ri.items || ri.entries || []);
+  app.ignored = [];
+  if (S.consolidation && Array.isArray(S.consolidation.tempos) && S.consolidation.tempos.length)
+    app.ignored.push('consolidation.tempos: not rendered; superseded by rhythm.schedules (see REVIEW).');
+  return V;
+}
+
+/* =====================================================================
+   01 Talk · presence column (dial + vitals + brief)
+   ===================================================================== */
+const R = { core: 26, ring: 32, sat: 46, inner: 62, ticks: 76, clock: 92, label: 106 };
+const tod = t => { const d = new Date(t); return (d.getHours() * 3600 + d.getMinutes() * 60 + d.getSeconds()) / 86400; };
+const P2 = (r, f) => { const a = f * 2 * Math.PI - Math.PI / 2; return [+(r * Math.cos(a)).toFixed(2), +(r * Math.sin(a)).toFixed(2)]; };
+function arcPath(r, f1, f2) {
+  let span = f2 - f1; if (span <= 0) span += 1;
+  const [x1, y1] = P2(r, f1), [x2, y2] = P2(r, f1 + Math.min(span, .9999));
+  return `M${x1} ${y1}A${r} ${r} 0 ${span > .5 ? 1 : 0} 1 ${x2} ${y2}`;
+}
+const hhmm = s => { const m = /^(\d{1,2}):(\d{2})/.exec(String(s || '')); return m ? (+m[1] * 60 + +m[2]) / 1440 : null; };
+const in24 = (t, dir) => isFinite(t) && (dir < 0 ? t <= now() && t > now() - 864e5 : t >= now() && t < now() + 864e5);
+function mark(shape, r, f, cls, tip, size) {
+  const [x, y] = P2(r, f); const s = size || 2;
+  const g = sv('g', { 'data-tip': tip || null });
+  g.append(sv('circle', { class: 'hit', cx: x, cy: y, r: 7 }));
+  if (shape === 'dot') g.append(sv('circle', { class: cls, cx: x, cy: y, r: s }));
+  else if (shape === 'ring') g.append(sv('circle', { class: cls, cx: x, cy: y, r: s }));
+  else if (shape === 'tri') g.append(sv('path', { class: cls, d: `M${x} ${y - s * 1.2}L${x + s} ${y + s * .8}L${x - s} ${y + s * .8}Z` }));
+  else g.append(sv('path', { class: cls, d: `M${x} ${y - s * 1.4}L${x + s} ${y}L${x} ${y + s * 1.4}L${x - s} ${y}Z` }));
+  return g;
+}
+function renderCore(V) {
+  const wrap = h('div', { class: 'core', id: 'core', 'data-voice': app.voice.kind });
+  const svg = sv('svg', { viewBox: '-118 -118 236 236', class: 'dial', role: 'img', 'aria-label': dialSummary(V) });
+  svg.append(sv('circle', { class: 'ring', r: R.clock }), sv('circle', { class: 'ring', r: R.ticks, style: 'opacity:.6' }), sv('circle', { class: 'ring', r: R.inner, style: 'opacity:.45' }));
+  // sleep window band
+  const sw = V.sleep && V.sleep.window;
+  if (sw && hhmm(sw.start) != null && hhmm(sw.end) != null)
+    svg.append(sv('g', { 'data-tip': `Sleep window ${sw.start}–${sw.end}` }, sv('path', { class: 'sleep', d: arcPath(R.clock, hhmm(sw.start), hhmm(sw.end)) })));
+  for (let hr = 0; hr < 24; hr++) {
+    const major = hr % 6 === 0, f = hr / 24;
+    const [x1, y1] = P2(R.clock - (major ? 5 : 2.5), f), [x2, y2] = P2(R.clock + (major ? 5 : 2.5), f);
+    svg.append(sv('line', { class: 'hr' + (major ? ' major' : ''), x1, y1, x2, y2 }));
+    if (major) { const [lx, ly] = P2(R.label, f); svg.append(sv('text', { class: 'hl', x: lx, y: ly, text: String(hr).padStart(2, '0') })); }
+  }
+  // past 24 h: ticks, wandering cycles, proactive speech. Older marks fade, so a mark just
+  // clockwise of the hand (about 24 h old) reads as old, not upcoming.
+  const aged = (g, t) => { g.style.opacity = String(1 - .7 * clamp((now() - t) / 864e5, 0, 1)); return g; };
+  for (const k of (V.ticks && V.ticks.recent) || []) {
+    const t = T(k.at); if (!in24(t, -1)) continue;
+    const on = !!k.material;
+    svg.append(aged(mark('dot', R.ticks, tod(t), 'tk' + (on ? ' on' : ''), `${dayLabel(t)} ${fmtClock(t)} · tick (${rel(t)})\n${on ? 'new material' + (k.op ? ': ' + k.op : '') : 'silent: no new material (by design)'}`, on ? 2.6 : 1.5), t));
+  }
+  for (const c of (V.wander && V.wander.cycles) || []) {
+    const t = T(c.at); if (!in24(t, -1)) continue;
+    svg.append(aged(mark('ring', R.inner, tod(t), 'wd', `${fmtClock(t)} · wandering cycle (${rel(t)})\n${fmtInt(c.candidates)} candidates · ${fmtInt(c.discarded)} discarded · ${fmtInt(c.quarantined)} quarantined`, 3), t));
+  }
+  for (const u of (V.proactive && V.proactive.audit) || []) {
+    const t = T(u.at); if (!in24(t, -1)) continue;
+    svg.append(aged(mark('tri', R.inner, tod(t), 'sp', `${fmtClock(t)} · proactive ${u.outcome || 'utterance'} (${rel(t)})\n${u.text || ''}`, 3), t));
+  }
+  // next 24 h: routines
+  let first = true;
+  for (const r of V.routines) {
+    if (!in24(r.next, 1)) continue;
+    svg.append(mark('dia', R.clock, tod(r.next), 'rt' + (first ? ' next' : ''), `${dayLabel(r.next)} ${r.computed ? '≈' : ''}${fmtClock(r.next)} · routine\n${r.text}${r.repeat ? '\nrepeats ' + r.repeat : ''}${r.computed ? '\ntime computed here from the repeat rule' : ''}`, 3.2));
+    first = false;
+  }
+  // now hand
+  const f = tod(now()); const [hx1, hy1] = P2(R.ring + 4, f), [hx2, hy2] = P2(R.clock + 7, f), [dx, dy] = P2(R.clock, f);
+  svg.append(sv('line', { class: 'hand', id: 'now-hand', x1: hx1, y1: hy1, x2: hx2, y2: hy2 }), sv('circle', { class: 'hand-dot', id: 'now-dot', cx: dx, cy: dy, r: 2.2 }));
+  // the orb: voice state
+  svg.append(sv('g', { class: 'orb' },
+    sv('circle', { class: 'orb-rip', r: R.ring }), sv('circle', { class: 'orb-rip b', r: R.ring }),
+    sv('circle', { class: 'orb-core', r: R.core }), sv('circle', { class: 'orb-ring', r: R.ring }),
+    sv('circle', { class: 'orb-spin', r: R.ring + 3 })));
+  wrap.append(svg, h('div', { class: 'core-label', id: 'core-label', text: voiceWord() }));
+  return wrap;
+}
+// Focus items sit under the dial, not on it: on a 24-hour face an angle would read as a time.
+function focusStrip(V) {
+  const fv = V.focus.slice(0, 7);
+  if (!fv.length) return null;
+  const av = fv.map(c => c.activation).filter(x => x != null);
+  const lo = av.length ? Math.min(...av) : 0, hi = av.length ? Math.max(...av) : 1;
+  return h('div', { class: 'focus-strip' }, h('span', { class: 'lbl', text: 'In focus' }),
+    fv.map(c => { const k = c.activation == null ? 0 : (c.activation - lo) / ((hi - lo) || 1), d = 5 + 7 * k;
+      return h('span', { class: 'fd', 'data-tip': `${c.title}\nactivation ${f2(c.activation)}` }, h('i', { style: { width: d + 'px', height: d + 'px', opacity: String(.45 + .55 * k) } })); }));
+}
+function dialSummary(V) {
+  const parts = [`24-hour dial. ${V.focus.length} memories in focus.`];
+  const tk = ((V.ticks && V.ticks.recent) || []).filter(k => in24(T(k.at), -1));
+  if (V.ticks) parts.push(`${tk.filter(k => k.material).length} of ${tk.length} ticks in the last 24 hours had new material.`);
+  const nx = V.routines.find(r => in24(r.next, 1)); if (nx) parts.push(`Next routine at ${fmtClock(nx.next)}: ${nx.text}.`);
+  return parts.join(' ');
+}
+function legendGlyph(shape, cls) {
+  const s = sv('svg', { viewBox: '-5 -5 10 10', 'aria-hidden': 'true', class: 'dial' });
+  if (shape === 'dot') s.append(sv('circle', { class: cls, r: 2.8 }));
+  else if (shape === 'ring') s.append(sv('circle', { class: cls, r: 3 }));
+  else if (shape === 'tri') s.append(sv('path', { class: cls, d: 'M0 -3.4L3 2.4L-3 2.4Z' }));
+  else if (shape === 'band') s.append(sv('rect', { x: -4, y: -2, width: 8, height: 4, style: 'fill:rgba(57,135,229,.3)' }));
+  else s.append(sv('path', { class: cls, d: 'M0 -4L3 0L0 4L-3 0Z' }));
+  return s;
+}
+function dialLegend(V) {
+  const L = h('div', { class: 'legend dial-legend' });
+  const have = [];
+  if (V.ticks) have.push(['dot', 'tk on', 'tick, acted'], ['dot', 'tk', 'tick, silent']);
+  if (V.wander) have.push(['ring', 'wd', 'wandering']);
+  if (V.proactive) have.push(['tri', 'sp', 'spoke']);
+  if (V.routines.length) have.push(['dia', 'rt', 'routine']);
+  if (V.sleep && V.sleep.window) have.push(['band', '', 'sleep']);
+  for (const [s, c, t] of have) L.append(h('span', null, legendGlyph(s, c), t));
+  if (!V.ticks && !V.wander && !V.proactive) L.append(h('span', { class: 'faint', 'data-tip': 'Exporter additions needed: rhythm.ticks, rhythm.wandering, proactive (see REVIEW)' }, 'rhythm not exported yet'));
+  return L;
+}
+function vt(label, main, sub, tip) {
+  return h('div', { class: 'vt', 'data-tip': tip || null }, h('div', { class: 'vl', text: label }), h('div', { class: 'vm' }, main), sub != null ? h('div', { class: 'vs' }, sub) : null);
+}
+function vitals(V) {
+  const box = h('div', { class: 'vitals' });
+  // ticks
+  const tk = V.ticks;
+  if (tk) {
+    const td = tk.today || {}, last = T(tk.last_at), lastMat = T(tk.last_material_at);
+    box.append(vt(`Ticks ${V.dayWord}`, [h('span', { text: fmtInt(td.material) }), h('span', { class: 'xs muted', style: 'font-weight:400', text: 'with material' })],
+      tickOverdue(V) ? status('warn', `tick overdue · last ${rel(last)}`) : [`${fmtInt(td.silent)} silent`, isFinite(last) ? [' · last ', relSpan(last)] : ''],
+      `Material-gated ticks${num(tk.period_s) ? ' every ' + fmtDur(tk.period_s * 1000) : ''}. Silent ticks are designed: no new material, no model call. A tick missing for more than two periods is a fault, shown in amber.${isFinite(lastMat) ? '\nLast material: ' + dayLabel(lastMat) + ' ' + fmtClock(lastMat) : ''}`));
+  } else box.append(vt('Ticks today', blank(miss('rhythm.ticks')), null, miss('rhythm.ticks')));
+  // wandering
+  const w = V.wander, dt = V.dayOk ? '' : ' · ' + V.dayWord;
+  box.append(w ? vt('Wandering' + dt, [pipsEl(w.today, w.cap_per_day), h('span', { text: `${fmtInt(w.today)}/${fmtInt(w.cap_per_day)}` })],
+      `discard ${pct(w.discard_rate_7d ?? w.discard_rate)} · ${fmtInt(w.quarantine_total)} quarantined`, `Background wandering cycles ${V.dayWord} against the daily cap. Candidates are discarded or quarantined as hypotheses.`)
+    : vt('Wandering', [pipsEl(null, null), blank(miss('rhythm.wandering'))], null, miss('rhythm.wandering')));
+  // proactive speech
+  const p = V.proactive;
+  if (p) {
+    box.append(vt('Proactive speech' + dt, [pipsEl(p.today, p.cap_per_day), h('span', { text: `${fmtInt(p.today)}/${fmtInt(p.cap_per_day)}` })],
+      [breakerStatus(p, V), ` · ${num(p.total) === 0 ? 'none yet' : fmtInt(p.total) + ' total'}`],
+      `Unprompted utterances ${V.dayWord} against the daily breaker. Every one is in the audit log (Mind).`));
+  } else box.append(vt('Proactive speech', [pipsEl(null, null), blank(miss('proactive'))], null, miss('proactive')));
+  // next routine
+  const nx = V.routines.find(r => isFinite(r.next) && r.next >= now());
+  if (nx) box.append(vt('Next routine', h('span', { class: 'txt', text: nx.text }),
+    [`${dayLabel(nx.next) === 'Today' ? '' : dayLabel(nx.next) + ' '}${nx.computed ? '≈' : ''}${fmtClock(nx.next)} · `, h('span', { dataset: { cd: String(nx.next) }, text: rel(nx.next) }), nx.repeat ? ` · ${nx.repeat}` : ''],
+    nx.text + (nx.computed ? '\n≈ computed here from the repeat rule; the scheduler’s next_fire_at is not exported.' : '')));
+  else if (V.S.prediction && Array.isArray(V.S.prediction.intentions)) box.append(vt('Next routine', h('span', { class: 'txt muted', style: 'font-weight:400', text: 'None scheduled' }), `${fmtInt(V.routines.length)} timed intentions open`));
+  else box.append(vt('Next routine', blank(miss('prediction.intentions')), null));
+  // voice
+  const vc = V.voiceCfg || {};
+  box.append(vt('Voice', h('span', { class: 'txt', id: 'vt-wake' }),
+    h('span', { id: 'vt-voice-sub', text: voiceSub(vc) }), 'Wake word, always-on and microphone state. Hidden-tab listening keeps the mic open when this tab is in the background; the tab title shows a dot while it is.'));
+  // prosody baseline
+  const pb = vc.prosody_baseline;
+  // only same-origin paths or http(s): a javascript: URL in state.json must never become a link
+  // Link only to an exported route, and only http(s) or same-origin paths: never a javascript: URL from state.json.
+  const calURL = typeof vc.calibrate_url === 'string' && /^(https?:\/\/|\/(?!\/))/i.test(vc.calibrate_url) ? vc.calibrate_url : null;
+  const calLink = calURL ? h('a', { href: calURL, text: 'recalibrate', title: 'Mute always-on in this tab first: the gateway serves one voice session at a time.' }) : null;
+  box.append(pb ? vt('Prosody baseline', h('span', { class: 'txt', text: isFinite(T(pb.calibrated_at)) ? fDate.format(T(pb.calibrated_at)) : BL }),
+      [`${fmtInt(pb.samples)} samples`, calLink ? [' · ', calLink] : null], 'the operator's prosody baseline from calibration; voice turns are annotated relative to it.')
+    : vt('Prosody baseline', blank(miss('voice.prosody_baseline')), calLink, miss('voice.prosody_baseline')));
+  return box;
+}
+// Breaker: only the contract's values get a verdict icon; anything else is shown raw.
+function breakerStatus(p, V) {
+  if (!p) return null;
+  const atCap = V.dayOk && num(p.today) != null && num(p.cap_per_day) != null && p.today >= p.cap_per_day;
+  if (p.breaker === 'tripped' || atCap) return status('warn', 'breaker tripped');
+  if (p.breaker === 'armed') return status('ok', 'breaker armed');
+  if (p.breaker != null) return status('pending', `breaker: ${p.breaker}`);
+  return null;
+}
+// A tick missing for more than two periods (as of the export) is a fault, not designed silence.
+function tickOverdue(V) {
+  const tk = V.ticks; if (!tk) return false;
+  const last = T(tk.last_at), per = num(tk.period_s);
+  return isFinite(last) && per != null && per > 0 && V.ref - last > 2 * per * 1000;
+}
+function voiceSub(vc) {
+  const bits = [];
+  if (!window.isSecureContext) return 'needs HTTPS for the microphone';
+  if (app.voice.perm) bits.push('mic ' + app.voice.perm);
+  if (vc && vc.hidden_tab_listening != null) bits.push(vc.hidden_tab_listening ? 'hidden-tab on' : 'hidden-tab off');
+  if (app.voice.kind === 'armed') bits.push('always-on');
+  return bits.join(' · ') || (app.voice.kind === 'none' ? 'voice client not loaded' : 'voice off');
+}
+const localDate = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+// After the sleep window ends (+60 min margin), a missing brief record is a fault, not designed silence.
+function briefOverdue(V, b) {
+  const end = V.sleep && V.sleep.window && hhmm(V.sleep.window.end);
+  if (end == null || !V.dayOk) return false;
+  const d = new Date(V.ref), endT = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime() + end * 864e5;
+  const has = b && (b.date || (isFinite(T(b.at)) ? localDate(T(b.at)) : null)) === localDate(V.ref);
+  return V.ref > endT + 60 * 60e3 && !has;
+}
+function briefBlock(V) {
+  const b = V.brief;
+  if (briefOverdue(V, b)) return h('div', { class: 'brief-none' }, status('warn', 'No brief record for last night (sleep window ended).'));
+  if (!b) return null;
+  const date = b.date || (isFinite(T(b.at)) ? localDate(T(b.at)) : null);
+  const today = localDate(now());
+  if (b.produced === false) return h('div', { class: 'brief-none' }, status('quiet', `No morning brief${date === today ? ' today' : ''}: the night produced nothing new.`));
+  const items = (b.items || []);
+  if (!items.length && b.produced !== true) return null;
+  const key = 'brief:' + (date || ''); const open = app.open.has(key) || date === today;
+  const ol = h('ol', { hidden: !open }, items.map(it => {
+    const idea = isHyp(it) || it.kind === 'idea';
+    return h('li', { class: idea ? 'idea' : null }, it.text || '', idea ? h('span', { class: 'ask', text: ' · unverified idea' }) : null, it.ask ? h('div', { class: 'ask', text: it.ask }) : null);
+  }));
+  const btn = h('button', { class: 'bh', type: 'button', 'aria-expanded': String(open) }, h('b', { text: 'Morning brief' }),
+    h('span', { class: 'muted', text: date ? (date === today ? 'today' : date) : '' }), h('span', { class: 'c', text: `${items.length} item${items.length === 1 ? '' : 's'}` }));
+  btn.addEventListener('click', () => { ol.hidden = !ol.hidden; btn.setAttribute('aria-expanded', String(!ol.hidden)); if (ol.hidden) app.open.delete(key); else app.open.add(key); });
+  return h('div', { class: 'brief' }, btn, ol);
+}
+function agentPill(a, rh) {
+  const ST = { idle: ['Idle', 'ok'], thinking: ['Thinking', 'busy'], consolidating: ['Consolidating', 'busy'], offline: ['Offline', 'crit'] };
+  const CY = { ENGAGED: 'engaged', IDLE: 'idle, has material', REST: 'resting, nothing new', SLEEP: 'sleeping', DORMANT: 'asleep, queue done' };
+  const [l, k] = ST[a.status] || [a.status || 'Unknown', 'quiet'];
+  const cy = rh && rh.state ? (CY[String(rh.state).toUpperCase()] || String(rh.state).toLowerCase()) : null;
+  return h('span', { class: `pill ${k}`, 'data-tip': rh && rh.state_since ? `cycle state since ${fmtClock(T(rh.state_since))}` : null }, h('i', { class: 'dot', 'aria-hidden': 'true' }), l, cy ? h('span', { class: 'muted', text: '· ' + cy }) : null);
+}
+function renderPresence() {
+  const V = app.V, a = V.S.agent || {};
+  $('#brand-name').textContent = a.name || 'Mira';
+  const meta = h('div', { class: 'pres-meta' },
+    a.turns_today != null ? [h('b', { text: fmtInt(a.turns_today) }), ` turns ${V.dayWord}`] : null,
+    isFinite(T(a.last_turn_at)) ? [' · last ', relSpan(T(a.last_turn_at))] : null,
+    isFinite(T(a.since)) ? [' · up ', h('span', { dataset: { since: String(T(a.since)) }, text: fmtDur(now() - T(a.since)) })] : null);
+  const g = V.gen;
+  const snapNote = app.origin === 'snapshot' || app.origin.startsWith('file:')
+    ? h('div', { class: 'notice', style: 'margin:0;width:100%' }, h('b', { text: app.origin === 'snapshot' ? 'Snapshot, not live. ' : 'Loaded from a file, not live. ' }),
+        `Exported ${isFinite(g) ? dayLabel(g) + ' ' + fmtClock(g) : 'at an unknown time'}.${app.origin === 'snapshot' && isHttp ? ' state.json is unreachable; retrying.' : ''}`)
+    : null;
+  $('#presence').replaceChildren(
+    h('div', { class: 'pres-head' }, snapNote, h('span', { class: 'name', text: a.name || 'Mira' }), agentPill(a, V.rhythm), meta),
+    h('div', null, renderCore(V), h('div', { class: 'voice-cap', id: 'voice-cap', text: voiceCaption() }), dialLegend(V), focusStrip(V)),
+    h('div', { class: 'brief-wrap' }, briefBlock(V), vitals(V)));
+}
+
+/* ---------- voice state: read from the voice client's own DOM ---------- */
+// The client (voice_client.js, served by the dashboard) writes its status into an
+// <output> and a data-state attribute on its panel. We only observe; we never drive it.
+const VOICE_MAP = { voice: 'off', muted: 'off', hidden: 'off', connecting: 'connecting', ready: 'ready', idle: 'armed', wake: 'wake',
+  listening: 'listening', recording: 'listening', thinking: 'thinking', speaking: 'speaking', speech: 'ready', select: 'ready', thread: 'off' };
+const LIVE = new Set(['ready', 'armed', 'wake', 'listening', 'thinking', 'speaking']);
+// The mic indicator fails toward "live": once a live state is seen it stays on until the client
+// reports one of its own shut-down reasons (each of these paths stops the microphone tracks in V2).
+const MIC_OFF = /voice off|muted|microphone stopped|thread changed|disconnected|suspended|processing failed|connection error|check microphone|congested/i;
+function voiceWord() {
+  return { none: 'No voice', off: 'Voice off', connecting: 'Connecting', ready: 'Ready', armed: 'Armed', wake: 'Wake', listening: 'Listening',
+    thinking: 'Thinking', speaking: 'Speaking', error: 'Voice error', other: 'Voice' }[app.voice.kind] || 'Voice';
+}
+function voiceCaption() {
+  const v = app.voice;
+  if (v.kind === 'none') return window.isSecureContext ? 'Voice client not loaded' : 'Voice needs the HTTPS dashboard';
+  return v.text || '';
+}
+function readVoice(root) {
+  const p = root.querySelector('[data-state]'), out = root.querySelector('output,[role="status"]');
+  const key = ((p && p.dataset.state) || '').toLowerCase();
+  const text = ((out && (out.value || out.textContent)) || '').trim();
+  let kind = VOICE_MAP[key] || (key ? 'other' : app.voice.kind);
+  if (/error|failed|check microphone|congested|disconnected|unavailable/i.test(text) && !/speech unavailable/i.test(text)) kind = 'error';
+  const m = /[“"]([^”"]{2,40})[”"]/.exec(text); if (m) app.voice.wake = m[1];
+  root.classList.toggle('has-status', !!(out && text));   // our caption repeats the client's status; keep its <output> for screen readers only
+  if (LIVE.has(kind)) app.voice.mic = true;
+  else if (kind === 'off' || MIC_OFF.test(text)) app.voice.mic = false;
+  if (kind === app.voice.kind && text === app.voice.text) return;
+  app.voice.kind = kind; app.voice.text = text;
+  paintVoice();
+}
+function paintVoice() {
+  const core = $('#core'); if (core) core.dataset.voice = app.voice.kind;
+  const lab = $('#core-label'); if (lab) lab.textContent = voiceWord();
+  const cap = $('#voice-cap'); if (cap) cap.textContent = voiceCaption();
+  const sub = $('#vt-voice-sub'); if (sub) sub.textContent = voiceSub(app.V && app.V.voiceCfg);
+  const wk = $('#vt-wake');
+  if (wk) {   // wake phrase: from the live client's status text, else the exporter's voice.wake_phrase, else blank
+    const wake = app.voice.wake || (app.V && app.V.voiceCfg && app.V.voiceCfg.wake_phrase) || null;
+    wk.textContent = wake ? `“${wake}”` : BL;
+    wk.classList.toggle('blank', !wake);
+    if (wake) wk.removeAttribute('data-tip'); else wk.setAttribute('data-tip', 'Wake phrase appears when the voice client connects (or export voice.wake_phrase)');
+  }
+  const live = !!app.voice.mic && app.voice.kind !== 'none';
+  $('#micflag').hidden = !live;
+  $('#micflag-t').textContent = app.voice.kind === 'armed' ? 'Mic live · wake word armed' : app.voice.kind === 'ready' ? 'Mic open · push to talk' : 'Mic live';
+  // a hidden tab can still be listening: say so in the tab strip
+  const nm = (app.S && app.S.agent && app.S.agent.name) || 'Mira';
+  document.title = live ? `● ${nm} · ${voiceWord()}` : nm;
+}
+function watchVoice() {
+  const root = $('#mira-voice');
+  new MutationObserver(() => readVoice(root)).observe(root, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['data-state'] });
+  if (navigator.permissions && navigator.permissions.query) {
+    navigator.permissions.query({ name: 'microphone' }).then(st => {
+      const set = () => { app.voice.perm = st.state; paintVoice(); }; set(); st.onchange = set;
+    }).catch(() => {});
+  }
+}
+
+/* =====================================================================
+   Section helpers
+   ===================================================================== */
+const SECTIONS = [{ id: 'talk', t: 'Talk' }, { id: 'mind', t: 'Mind' }, { id: 'plan', t: 'Plan' }, { id: 'memory', t: 'Memory' },
+  { id: 'self', t: 'Self' }, { id: 'system', t: 'System' }, { id: 'recall', t: 'Recall' }];
+function secHead(id, sub, ...meta) {
+  const i = SECTIONS.findIndex(s => s.id === id);
+  return h('div', { class: 'sec-head' }, h('h2', { id: id + '-h' }, h('span', { class: 'sec-num', text: String(i + 1).padStart(2, '0') }), SECTIONS[i].t),
+    sub ? h('span', { class: 'sub', text: sub }) : null, meta.filter(Boolean).length ? h('div', { class: 'meta' }, meta) : null);
+}
+function segBar(parts, aria) {
+  const tot = sum(parts.map(p => p.v)) || 0;
+  const bar = h('div', { class: 'seg', role: 'img', 'aria-label': aria + ': ' + parts.map(p => `${p.label} ${fmtInt(p.v)}`).join(', ') });
+  for (const p of parts) if (p.v > 0) bar.append(h('span', { class: p.cls, style: { flex: `${p.v} 1 0px` }, 'data-tip': `${p.label}\n${fmtInt(p.v)}${tot ? ' · ' + pct(p.v / tot, 1) : ''}` }));
+  if (!tot) bar.append(h('span', { class: 'x-none', style: { flex: '1 1 0px' } }));
+  const lg = h('div', { class: 'legend' }, parts.map(p => h('span', null, p.glyph || h('i', { class: p.cls }), p.label, h('span', { class: 'v', text: fmtInt(p.v) }))));
+  return frag(bar, lg);
+}
+
+/* =====================================================================
+   02 Mind: awareness, background wandering, proactive speech, cycles
+   ===================================================================== */
+function awarenessPanel(V) {
+  const W = V.S.working;
+  const p = panel('Awareness', W && isFinite(T(W.updated_at)) ? ['updated ', relSpan(T(W.updated_at))] : null);
+  if (!W || !Array.isArray(W.focus)) { p.append(empty(BL, miss('working.focus'))); return p; }
+  const thr = num(W.threshold), cap = W.capacity || {};
+  const vals = [...V.focus, ...V.act].map(c => c.activation).filter(v => v != null);
+  const lo = Math.min(0, thr ?? 0, ...vals), hi = Math.max(lo + 1, ...vals) + .1;
+  const pos = v => clamp((v - lo) / (hi - lo), 0, 1);
+  p.append(h('div', { class: 'big-row' }, pipsEl(V.focus.length, num(cap.max), 'Focus slots used'), h('span', { class: 'xs muted', text: `${V.focus.length} in focus${num(cap.min) != null && num(cap.max) != null ? ` · capacity ${cap.min}–${cap.max}` : ''}${thr != null ? ` · τ ${f2(thr)}` : ''}` })));
+  const row = (c, i, dim) => h('div', { class: 'arow' + (dim ? ' dim' : ''), 'data-tip': `${c.title}\n${c.id}${c.kind ? '\n' + c.kind : ''}` },
+    h('span', { class: 'ak', text: dim ? '' : String(c.slot ?? i + 1).padStart(2, '0') }),
+    h('span', { class: 'at' }, h('span', { class: 'tt', text: c.title }), epiChip(c.epi)),
+    h('span', { class: 'meter' + (dim ? ' dim' : '') }, h('span', { style: { width: c.activation == null ? '0%' : pct(pos(c.activation), 1) } }), thr != null ? h('i', { class: 'thr', style: { left: pct(pos(thr), 1) } }) : null),
+    h('span', { class: 'av', text: f2(c.activation) }));
+  const rows = h('div', { class: 'arows' }, V.focus.map((c, i) => row(c, i, false)));
+  if (!V.focus.length) rows.append(empty('Nothing in focus.'));
+  p.append(rows);
+  if (V.act.length) p.append(h('div', { class: 'lbl', style: 'margin:8px 0 3px', text: `Activated, not in focus · ${V.act.length}` }), h('div', { class: 'arows' }, V.act.slice(0, 8).map((c, i) => row(c, i, true))));
+  p.append(withheldNote((V.held.focus || 0) + (V.held.act || 0)));
+  return p;
+}
+function wanderPanel(V) {
+  const w = V.wander;
+  const p = panel('Background wandering', w && isFinite(T(w.last_at)) ? ['last ', relSpan(T(w.last_at))] : null);
+  if (!w) { p.append(h('div', { class: 'big-row' }, pipsEl(null, null), blank(miss('rhythm.wandering'))), empty('Not exported yet.', miss('rhythm.wandering'))); return p; }
+  p.append(h('div', { class: 'big-row' }, pipsEl(w.today, w.cap_per_day), h('span', { class: 'bn', text: `${fmtInt(w.today)} / ${fmtInt(w.cap_per_day)}` }), h('span', { class: 'xs muted', text: `cycles ${V.dayWord}` })));
+  const k = num(w.kept_today), q = num(w.quarantined_today), d = num(w.discarded_today);
+  if ([k, q, d].some(x => x != null)) p.append(h('div', { class: 'lbl', style: 'margin:6px 0 4px', text: `Candidates ${V.dayWord}` }),
+    segBar([{ label: 'kept', v: k || 0, cls: 'x-kept' }, { label: 'quarantined', v: q || 0, cls: 'x-q', glyph: epiGlyph('hypothesis') }, { label: 'discarded', v: d || 0, cls: 'x-d' }], 'Wandering candidates today'));
+  p.append(kv([[`Candidates ${V.dayWord}`, fmtInt(w.candidates_today), miss('rhythm.wandering.candidates_today')],
+    ['Discard rate, 7 d', pct(w.discard_rate_7d ?? w.discard_rate), miss('rhythm.wandering.discard_rate_7d')],
+    ['In quarantine', fmtInt(w.quarantine_total), miss('rhythm.wandering.quarantine_total')],
+    isFinite(T(w.next_eligible_at)) ? ['Next eligible', relSpan(T(w.next_eligible_at))] : null]));
+  const cyc = (w.cycles || []).slice().sort((a, b) => T(b.at) - T(a.at)).slice(0, 6);
+  if (cyc.length) p.append(h('div', { class: 'rows', style: 'margin-top:8px' }, cyc.map(c => h('div', { class: 'row' },
+    h('div', { class: 'mt' }, h('span', { class: 'ink', text: `${dayLabel(T(c.at))} ${fmtClock(T(c.at))}` }), `${fmtInt(c.candidates)} candidates · ${fmtInt(c.discarded)} discarded · ${fmtInt(c.quarantined)} quarantined`)))));
+  p.append(h('div', { class: 'withheld' }, epiGlyph('hypothesis'), ' Hypotheses appear here only as counts.'));
+  return p;
+}
+function speechPanel(V) {
+  const pr = V.proactive;
+  const p = panel('Proactive speech', breakerStatus(pr, V));
+  if (!pr) { p.append(h('div', { class: 'big-row' }, pipsEl(null, null), blank(miss('proactive'))), empty('Not exported yet.', miss('proactive'))); return p; }
+  p.append(h('div', { class: 'big-row' }, pipsEl(pr.today, pr.cap_per_day), h('span', { class: 'bn', text: `${fmtInt(pr.today)} / ${fmtInt(pr.cap_per_day)}` }), h('span', { class: 'xs muted', text: V.dayWord })));
+  p.append(kv([['Total so far', fmtInt(pr.total), miss('proactive.total')], ['Last', isFinite(T(pr.last_at)) ? relSpan(T(pr.last_at)) : (num(pr.total) === 0 ? 'never' : BL)],
+    isFinite(T(pr.tripped_at)) ? ['Tripped', relSpan(T(pr.tripped_at))] : null]));
+  const log = (pr.audit || []).slice().sort((a, b) => T(b.at) - T(a.at)).slice(0, 10);
+  p.append(h('div', { class: 'lbl', style: 'margin:10px 0 2px', text: 'Audit log' }));
+  if (!log.length) p.append(empty(num(pr.total) === 0 ? 'No proactive utterances yet.' : 'No audit entries exported.'));
+  else p.append(h('div', { class: 'rows' }, log.map(u => h('div', { class: 'row' },
+    h('div', { class: 'tx', text: u.text || '(no text)' }),
+    h('div', { class: 'mt' }, h('span', { text: `${dayLabel(T(u.at))} ${fmtClock(T(u.at))}` }), u.channel ? h('span', { class: 'tag', text: u.channel }) : null,
+      u.outcome ? h('span', { class: 'tag', text: u.outcome }) : null, u.trigger || u.reason ? h('span', { text: u.trigger || u.reason }) : null, u.autonomy ? h('span', { class: 'faint', text: u.autonomy }) : null)))));
+  return p;
+}
+function cyclesPanel(V) {
+  const r = V.rhythm;
+  const p = panel('Cycles', r && r.state ? h('span', { class: 'ink', text: String(r.state).toUpperCase() }) : null, r && isFinite(T(r.state_since)) ? [' since ', fmtClock(T(r.state_since))] : null);
+  if (!r) {
+    p.append(empty('Not exported yet.', miss('rhythm')));
+    if (app.ignored.length) p.append(h('div', { class: 'withheld', 'data-tip': app.ignored.join('\n') }, 'consolidation.tempos not rendered; superseded by rhythm.schedules.'));
+    return p;
+  }
+  const tk = r.ticks || {}, td = tk.today || {}, sl = r.sleep || {}, ln = sl.last || {};
+  p.append(kv([
+    ['Tick period', num(tk.period_s) != null ? fmtDur(tk.period_s * 1000) : BL, miss('rhythm.ticks.period_s')],
+    [`Ticks ${V.dayWord}`, num(td.total) != null ? `${fmtInt(td.total)} · ${fmtInt(td.material)} with material` : BL, miss('rhythm.ticks.today')],
+    tickOverdue(V) ? ['Ticker', status('warn', `overdue · last ${rel(T(tk.last_at))}`)] : null,
+    ['Last material', isFinite(T(tk.last_material_at)) ? relSpan(T(tk.last_material_at)) : BL, miss('rhythm.ticks.last_material_at')],
+    ['Sleep window', sl.window ? `${sl.window.start}–${sl.window.end}` : BL, miss('rhythm.sleep.window')],
+    ['Last night', isFinite(T(ln.started_at)) ? `${fmtClock(T(ln.started_at))}–${fmtClock(T(ln.ended_at))} · ${fmtInt(ln.produced)} produced${num(ln.interrupted) ? ' · ' + ln.interrupted + ' interrupted' : ''}` : BL, miss('rhythm.sleep.last')]]));
+  const sch = r.schedules || [];
+  if (sch.length) p.append(h('div', { class: 'lbl', style: 'margin:10px 0 2px', text: 'Schedules' }), h('div', { class: 'rows' }, sch.map(s => {
+    const nx = T(s.next_run), RES = { ok: ['ok', 'OK'], warn: ['warn', 'Warnings'], fail: ['crit', 'Failed'], running: ['pending', 'Running'], skipped: ['quiet', 'Skipped: nothing new'] };
+    const [k, l] = RES[s.last_result] || [null, null];
+    return h('div', { class: 'row' }, h('div', { class: 'tx' }, s.label || s.id, h('span', { class: 'muted xs', text: s.cadence ? ` · ${s.cadence}` : '' })),
+      h('div', { class: 'mt' }, isFinite(nx) ? ['next ', h('span', { class: 'ink', dataset: { cd: String(nx) }, text: rel(nx) })] : 'event-driven',
+        isFinite(T(s.last_run)) ? [' · last ', relSpan(T(s.last_run))] : null, k ? status(k, s.last_detail || l) : null));
+  })));
+  return p;
+}
+function renderMind() {
+  const V = app.V;
+  return frag(secHead('mind', null),
+    h('div', { class: 'g4' }, awarenessPanel(V), wanderPanel(V), speechPanel(V), cyclesPanel(V)));
+}
+
+/* =====================================================================
+   03 Plan: routines, intentions, expectations, briefs
+   ===================================================================== */
+function renderPlan() {
+  const V = app.V, P = V.S.prediction;
+  const rp = panel('Timed routines', V.routines.length ? `${V.routines.length} open` : null);
+  if (!P || !Array.isArray(P.intentions)) rp.append(empty(BL, miss('prediction.intentions')));
+  else if (!V.routines.length) rp.append(empty('No timed routines.'));
+  else rp.append(h('div', { class: 'rows' }, V.routines.map(r => {
+    const due = isFinite(r.next) && r.next < now();
+    return h('div', { class: 'row rt' },
+      h('div', { class: 'tm', 'data-tip': r.computed ? 'Computed here from the repeat rule; the scheduler’s next_fire_at is not exported.' : null }, isFinite(r.next) ? (r.computed ? '≈' : '') + fmtClock(r.next) : BL, h('small', { text: isFinite(r.next) ? dayLabel(r.next) : '' })),
+      h('div', null, h('div', { class: 'tx', text: r.text }),
+        h('div', { class: 'mt' }, h('span', { class: 'tag', text: r.repeat != null ? String(r.repeat) : 'once' }),
+          isFinite(r.next) ? h('span', { class: due ? 'ink' : null, dataset: { cd: String(r.next) }, text: rel(r.next) }) : (r.repeat != null ? blank('Repeat format not understood; export next_fire_at') : null),
+          isFinite(r.last) ? ['last fired ', relSpan(r.last)] : null, r.fired != null ? `${r.fired}× fired` : null)));
+  })));
+  const ip = panel('Other intentions', 'cue → action');
+  if (!V.intents.length) ip.append(empty(P && Array.isArray(P.intentions) ? 'None open.' : BL));
+  else ip.append(h('div', { class: 'rows' }, V.intents.map(i => h('div', { class: 'row' }, h('div', { class: 'tx', text: i.text || basename(i.id) }),
+    h('div', { class: 'mt' }, i.cue ? [h('span', { class: 'tag', text: String(i.cue.type || 'cue').toUpperCase() }), i.cue.value || ''] : null, i.priority ? `${i.priority} priority` : null)))));
+  const cal = P && P.calibration;
+  const ep = panel('Expectations', cal ? h('span', { 'data-tip': 'Brier score: mean squared error of stated confidence vs outcome. 0 is perfect; 0.25 is a coin flip.', text: `Brier ${f2(cal.brier)} · ${fmtInt(cal.resolved)} resolved` }) : null);
+  const pend = V.expect.filter(e => e.status === 'pending'), done = V.expect.filter(e => e.status && e.status !== 'pending');
+  if (!V.expect.length) ep.append(empty(P && Array.isArray(P.expectations) ? 'None yet.' : BL));
+  ep.append(h('div', { class: 'rows' }, pend.map(e => h('div', { class: 'row' }, h('div', { class: 'tx' }, e.claim, ' ', epiChip(epiOf(e))),
+    h('div', { class: 'mt', style: 'flex-wrap:nowrap' }, h('span', { class: 'meter', style: 'max-width:120px' }, h('span', { style: { width: pct(e.confidence, 1) } })), pct(e.confidence), ' · resolves ', relSpan(T(e.resolve_by))))),
+    done.map(e => h('div', { class: 'row' }, h('div', { class: 'tx muted', text: e.claim }), h('div', { class: 'mt' }, status(e.status === 'confirmed' ? 'ok' : 'crit', e.status === 'confirmed' ? 'Confirmed' : 'Refuted'), `at ${pct(e.confidence)}`)))));
+  ep.append(withheldNote(V.held.expect));
+  const bp = panel('Morning briefs', 'only when the night produced something');
+  const list = [];
+  if (V.brief) list.push(V.brief);
+  for (const b of V.briefs) if (b && b !== V.brief) list.push(b);
+  if (!list.length) bp.append(empty(BL, miss('brief')));
+  else bp.append(h('div', { class: 'rows' }, list.slice(0, 6).map(b => h('div', { class: 'row' },
+    h('div', { class: 'tx', text: b.title || b.date || basename(b.id || b.path) || 'Brief' }),
+    h('div', { class: 'mt' }, b.produced === false ? status('quiet', 'nothing new overnight') : (Array.isArray(b.items) ? `${b.items.length} items` : null), isFinite(T(b.at)) ? relSpan(T(b.at)) : null, b.path || b.id ? h('span', { class: 'path', text: b.path || b.id }) : null)))));
+  return frag(secHead('plan', null), h('div', { class: 'g4' }, rp, ip, ep, bp));
+}
+
+/* =====================================================================
+   04 Memory: composition, quarantine, health, stores
+   ===================================================================== */
+const STORE_ORDER = ['working', 'episodic', 'semantic', 'procedural', 'prediction', 'self', 'record'];
+function renderMemory() {
+  const S = app.V.S, st = S.stats || {}, stores = S.stores || [];
+  const total = num(st.total ?? st.total_concepts);
+  const ep = st.epistemic, q = st.quarantine;
+  const epCell = h('div', null, h('div', { class: 'lbl', style: 'margin-bottom:6px' }, 'Epistemic composition ', ep ? null : blank(miss('stats.epistemic'))));
+  if (ep) epCell.append(segBar([
+    { label: 'observed', v: num(ep.observed) || 0, cls: 'x-obs', glyph: epiGlyph('observed') }, { label: 'derived', v: num(ep.derived) || 0, cls: 'x-der', glyph: epiGlyph('derived') },
+    { label: 'self', v: num(ep.self) || 0, cls: 'x-self', glyph: epiGlyph('self') }, { label: 'hypothesis', v: num(ep.hypothesis) || 0, cls: 'x-hyp', glyph: epiGlyph('hypothesis') },
+    ...(num(ep.untagged) ? [{ label: 'untagged', v: ep.untagged, cls: 'x-none' }] : [])], 'Concepts by epistemic tag'));
+  else epCell.append(h('div', { class: 'seg', 'data-tip': miss('stats.epistemic') }, h('span', { class: 'x-none', style: { flex: '1 1 0px', opacity: '.5' } })), h('div', { class: 'legend' }, ['observed', 'derived', 'self', 'hypothesis'].map(e => h('span', { 'data-tip': EPI[e].tip }, epiGlyph(e), e))));
+  const qCell = h('div', null, h('div', { class: 'lbl', text: 'Quarantine' }),
+    h('div', { class: 'big' }, q ? fmtInt(q.total) : blank(miss('stats.quarantine'))),
+    q ? h('ul', { class: 'mini' }, Object.entries(q.by_origin || q.by_type || {}).map(([k, v]) => h('li', null, h('span', { text: k }), h('b', { text: fmtInt(v) })))) : h('div', { class: 'xs faint', text: 'excluded from recall' }));
+  const trust = st.trust || {};
+  const tiers = [['unverified', 'var(--t1)'], ['machine-confirmed', 'var(--t2)'], ['human-reviewed', 'var(--t3)']];
+  const tTot = sum(tiers.map(([k]) => trust[k])) || 0;
+  const tBar = h('div', { class: 'stack', role: 'img', 'aria-label': 'Trust tiers: ' + tiers.map(([k]) => `${k} ${fmtInt(trust[k] || 0)}`).join(', ') },
+    tiers.filter(([k]) => trust[k] > 0).map(([k, c]) => h('span', { style: { flex: `${trust[k]} 1 0px`, background: c }, 'data-tip': `${k}\n${fmtInt(trust[k])} · ${pct(trust[k] / (tTot || 1), 1)}` })));
+  const val = st.validate || {}, dec = st.decay || {}, life = st.status || {};
+  const vKind = val.errors ? 'crit' : val.warnings ? 'warn' : val.ran_at ? 'ok' : 'pending';
+  const health = h('div', { class: 'panel health' },
+    h('div', null, h('div', { class: 'lbl', text: 'Concepts' }), h('div', { class: 'big', text: fmtInt(total) }), h('div', { class: 'xs muted', text: `${Object.keys(st.by_type || {}).length} types · ${stores.length} stores` })),
+    epCell, qCell,
+    h('div', null, h('div', { class: 'lbl', style: 'margin-bottom:6px', text: 'Trust tier' }), tBar, h('div', { class: 'legend' }, tiers.map(([k, c]) => h('span', null, h('i', { style: { background: c } }), k, h('span', { class: 'v', text: fmtInt(trust[k]) }))))),
+    h('div', null, h('div', { class: 'lbl', text: 'Lifecycle' }), h('ul', { class: 'mini' }, ['draft', 'stable', 'deprecated'].map(k => h('li', null, h('span', { text: k }), h('b', { text: fmtInt(life[k]) }))))),
+    h('div', null, h('div', { class: 'lbl', text: 'Validate · decay' }), h('div', { style: 'margin:4px 0' }, status(vKind, val.ran_at ? `${fmtInt(val.errors || 0)} errors · ${fmtInt(val.warnings || 0)} warnings` : 'Validate not run')),
+      h('div', { class: 'xs muted' }, dec.ran_at ? ['decay ', relSpan(T(dec.ran_at)), ` · ${fmtInt(dec.below_threshold)} below threshold`] : 'Decay not run'),
+      val.ran_at && (val.messages || []).length ? h('details', { class: 'how', style: 'margin-top:4px' }, h('summary', { text: `${val.messages.length} message${val.messages.length === 1 ? '' : 's'}` }),
+        h('ul', { class: 'mini', style: 'display:block' }, val.messages.slice(0, 30).map(m2 => h('li', { style: 'display:block;padding:3px 0;border-top:1px solid var(--line)' },
+          status(m2.level === 'error' ? 'crit' : 'warn', m2.level === 'error' ? 'Error' : 'Warning'), h('div', { class: 'path', text: m2.path || '' }), h('div', { class: 'xs', text: m2.msg || '' }))))) : null));
+  const ordered = stores.slice().sort((a, b) => (STORE_ORDER.indexOf(a.id) + 1 || 99) - (STORE_ORDER.indexOf(b.id) + 1 || 99));
+  const grid = h('div', { class: 'store-grid' }, ordered.map(s => {
+    const types = (s.by_type || []).slice().sort((a, b) => b.count - a.count);
+    const [recent, held] = facts(s.recent);
+    const qs = q && q.by_store ? num(q.by_store[s.id]) : null;   // quarantined share of this store's count, when exported
+    return h('div', { class: 'store' + (s.id === 'record' ? ' foundation' : ''), 'data-tip': s.description || null },
+      h('div', { class: 'r1' }, h('span', { class: 'nm', text: s.label || s.id }), h('span', { class: 'ct', text: fmtInt(s.count) })),
+      qs ? h('div', { class: 'ft', text: `incl. ${fmtInt(qs)} quarantined` }) : null,
+      h('div', { class: 'ty', text: types.slice(0, 3).map(t => `${fmtInt(t.count)} ${t.type}`).join(' · ') }),
+      // an empty store has no meaningful "last write"; the two in the 2026-12-11 export are sample leftovers
+      num(s.count) > 0 && isFinite(T(s.last_write)) ? h('div', { class: 'ft' }, 'last write ', relSpan(T(s.last_write))) : null,
+      recent.length ? h('details', null, h('summary', { text: `${recent.length} recent` }), h('ul', null, recent.map(r => h('li', null, h('span', { class: 'ink', text: r.title }), ' ', epiChip(epiOf(r)), h('div', { class: 'path', text: r.id }))))) : null,
+      held ? withheldNote(held) : null);
+  }));
+  if (!stores.length) grid.append(empty(BL, miss('stores')));
+  return frag(secHead('memory', null), health, grid);
+}
+
+/* =====================================================================
+   05 Self: journal, preferences, temperament, identity
+   ===================================================================== */
+function renderSelf() {
+  const V = app.V, S = V.S, self = S.self || {}, st = S.stats || {};
+  const qj = st.quarantine && st.quarantine.by_type ? num(st.quarantine.by_type.journal) : null;
+  const jp = panel('Journal', qj != null ? h('span', { 'data-tip': 'Quarantined entries stay on disk and are excluded from retrieval and from this page.' }, `${fmtInt(qj)} quarantined, not shown`) : null);
+  const stream = h('div', { class: 'stream' });
+  for (const j of V.journal.slice().sort((a, b) => T(b.at) - T(a.at))) {
+    const key = 'j:' + j.id; const t = T(j.at);
+    const el = h('article', { class: 'entry' + (app.open.has(key) ? ' open' : ''), tabindex: '0', role: 'button', 'aria-expanded': String(app.open.has(key)) },
+      h('div', { class: 'when' }, h('span', { text: `${dayLabel(t)} · ${fmtClock(t)}` }), j.tempo ? h('span', { class: 'tag', text: j.tempo }) : null, epiChip(epiOf(j))),
+      h('div', { class: 'tt', text: j.title || basename(j.id) }), h('div', { class: 'body', text: j.body || j.excerpt || '' }));
+    const tog = () => { el.classList.toggle('open'); const o = el.classList.contains('open'); el.setAttribute('aria-expanded', String(o)); if (o) app.open.add(key); else app.open.delete(key); };
+    el.addEventListener('click', tog); el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); tog(); } });
+    stream.append(el);
+  }
+  if (!V.journal.length) stream.append(empty(Array.isArray(self.journal) ? 'No journal entries.' : BL));
+  jp.append(stream, withheldNote(V.held.journal));
+
+  const pp = panel('Preferences', 'what she has learned');
+  const prefs = V.prefs.slice().sort((a, b) => (num(b.confidence) ?? -1) - (num(a.confidence) ?? -1));
+  pp.append(h('div', { class: 'rows' }, prefs.map(p => h('div', { class: 'row' },
+    h('div', { class: 'tx' }, h('span', { class: 'who', text: p.subject === 'self' ? 'self' : 'the operator' }), p.statement, ' ', epiChip(epiOf(p))),
+    h('div', { class: 'mt', style: 'flex-wrap:nowrap' }, num(p.confidence) != null ? [h('span', { class: 'meter', style: 'max-width:110px' }, h('span', { style: { width: pct(p.confidence, 1) } })), pct(p.confidence)] : ['confidence ', blank('Not recorded in the preference file')],
+      num(p.evidence_n) != null ? ` · ${p.evidence_n} obs.` : null)))));
+  if (!prefs.length) pp.append(empty(Array.isArray(self.preferences) ? 'None yet.' : BL));
+  pp.append(withheldNote(V.held.prefs));
+
+  const t = self.temperament;
+  const tp = panel('Temperament', t && isFinite(T(t.updated_at)) ? relSpan(T(t.updated_at)) : null);
+  if (!t) tp.append(empty(BL, miss('self.temperament')));
+  else {
+    if (t.label) tp.append(h('div', { class: 'small', style: 'margin-bottom:4px' }, h('b', { class: 'ink', text: t.label }), t.summary ? h('span', { class: 'muted', text: ' · ' + t.summary }) : null));
+    // Baselines are drawn only when the exporter says where they came from: the 2026-12-11 baselines equal
+    // the 2026-12-10 design sample exactly, so a delta against them would measure nothing (see REVIEW).
+    const useBase = typeof t.baseline_source === 'string' && t.baseline_source.trim() !== '';
+    if (!useBase && (t.traits || []).some(tr => num(tr.baseline) != null)) tp.append(h('div', { class: 'withheld', style: 'margin:0 0 4px', 'data-tip': 'Export self.temperament.baseline_source to show baselines and change.' }, 'Baselines hidden: source unconfirmed.'));
+    for (const tr of t.traits || []) {
+      const v = num(tr.value), b = useBase ? num(tr.baseline) : null;
+      if (v == null) continue;
+      const vv = clamp(v, 0, 1), bb = b == null ? null : clamp(b, 0, 1), d = bb == null ? null : vv - bb;
+      tp.append(h('div', { class: 'trait' },
+        h('div', { class: 't1' }, h('span', { text: tr.label }), h('span', { class: 'v', text: f2(vv) }), h('span', { class: 'd', text: d == null ? '' : `${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(2)}` })),
+        h('div', { class: 't2' }, h('span', { class: 'lo', text: tr.low || '' }),
+          h('div', { class: 'scale', 'data-tip': `${tr.label}: ${f2(vv)}${bb != null ? ` (baseline ${f2(bb)})` : ''}\n${tr.low || 'low'} ← → ${tr.high || 'high'}` },
+            d != null ? h('span', { class: 'df', style: { left: pct(Math.min(vv, bb), 2), width: pct(Math.abs(d), 2) } }) : null,
+            bb != null ? h('span', { class: 'bl', style: { left: pct(bb, 2) } }) : null,
+            h('span', { class: 'vd', style: { left: pct(vv, 2) } })),
+          h('span', { text: tr.high || '' }))));
+    }
+  }
+  const idp = panel('Identity reviews', 'the operator approves changes');
+  const revs = (self.identity_reviews || []).slice().sort((a, b) => (T(b.at) || 0) - (T(a.at) || 0));
+  idp.append(h('div', { class: 'rows' }, revs.map(r => h('div', { class: 'row' }, h('div', { class: 'tx', text: r.title || basename(r.id) }),
+    h('div', { class: 'mt' }, isFinite(T(r.at)) ? fDate.format(T(r.at)) : null, r.status ? h('span', { class: 'tag', text: r.status }) : null, r.summary ? h('span', { text: r.summary }) : null, !r.title ? h('span', { class: 'path', text: r.id }) : null)))));
+  if (!revs.length) idp.append(empty(Array.isArray(self.identity_reviews) ? 'None yet.' : BL));
+  return frag(secHead('self', null), h('div', { class: 'g4', style: 'grid-template-columns:minmax(0,1.4fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.8fr)' }, jp, pp, tp, idp));
+}
+
+/* =====================================================================
+   06 System: model, memory split, expert cache (blank where unmeasured)
+   ===================================================================== */
+function memBar(d, title) {
+  if (!d) return h('div', null, h('div', { class: 'lbl', text: title }), blank(miss('model.' + title.toLowerCase())));
+  const segs = (d.segments || []).filter(s => num(s.mib) > 0);
+  const total = num(d.total_mib);
+  const SEG = { shared: 'var(--s1)', host: 'var(--s1)', expert_cache: 'var(--s2)', experts: 'var(--s2)', kv: 'var(--s3)', compute: 'var(--s4)', system: 'var(--neutral)' };
+  let used = segs.length ? sum(segs.map(s => s.mib)) : num(d.used_mib);
+  const bar = h('div', { class: 'stack', role: 'img', 'aria-label': `${title}: ${used != null ? fGiB(used) : 'unknown'} used of ${fGiB(total)}` });
+  if (segs.length) for (const s of segs) bar.append(h('span', { style: { flex: `${s.mib} 1 0px`, background: SEG[s.id] || 'var(--neutral)' }, 'data-tip': `${s.label || s.id}\n${fGiB(s.mib)}` }));
+  else if (used != null) bar.append(h('span', { style: { flex: `${used} 1 0px`, background: 'var(--act)' }, 'data-tip': `Used\n${fGiB(used)} (no per-buffer split exported)` }));
+  if (total != null && used != null && total > used) bar.append(h('span', { class: 'free', style: { flex: `${total - used} 1 0px` }, 'data-tip': `Free\n${fGiB(total - used)}` }));
+  if (used == null) bar.append(h('span', { class: 'free', style: { flex: '1 1 0px', opacity: '.5' } }));
+  return h('div', { style: 'margin-bottom:10px' },
+    h('div', { style: 'display:flex;align-items:baseline;gap:8px;margin-bottom:5px' }, h('span', { class: 'lbl', text: title }), d.name ? h('span', { class: 'xs faint', text: d.name }) : null,
+      h('span', { class: 'xs muted', style: 'margin-left:auto' }, used != null ? `${fGiB(used)} of ${fGiB(total)}` : ['used ', blank(`Not exported: model.${title === 'GPU' ? 'gpu.used_mib' : 'ram.used_mib'}`), ` of ${fGiB(total)}`])),
+    bar, segs.length ? h('div', { class: 'legend' }, segs.map(s => h('span', null, h('i', { style: { background: SEG[s.id] || 'var(--neutral)' } }), s.label || s.id, h('span', { class: 'v', text: fGiB(s.mib) })))) : null);
+}
+function renderSystem() {
+  const m = app.V.S.model || {}, sv_ = m.server || {}, ar = m.arch || {}, th = m.throughput || {}, ec = m.expert_cache || null;
+  const health = sv_.health === 'ok' ? status('ok', 'Healthy') : sv_.health ? status('warn', String(sv_.health)) : blank(miss('model.server.health'));
+  const mp = panel('Model', health);
+  mp.append(h('div', { class: 'ink', style: 'font-weight:600;font-size:15px', text: m.name || BL }),
+    h('div', { class: 'xs muted', text: [m.quant, sv_.engine && `${sv_.engine}${sv_.build ? ' ' + sv_.build : ''}`].filter(Boolean).join(' · ') }),
+    num(ar.params_total_b) ? h('div', { class: 'xs faint', text: `${ar.params_total_b}B total · ${ar.params_active_b}B active · ${ar.experts_per_token} of ${ar.experts_per_layer} experts per token · ${ar.layers} layers` }) : null,
+    kv([['Decode', num(th.decode_tps) != null ? `${th.decode_tps.toFixed(1)} tok/s` : BL, 'Not measured: the collector exports no decode rate yet (model.throughput.decode_tps)'],
+      ['Last chat reply', h('span', { id: 'sys-last-tps', text: app.lastTps ? `${app.lastTps} tok/s` : BL }), 'Reported by /api/chat for the last reply in this browser session'],
+      ['Prefill', num(th.prefill_tps) != null ? `${fmtInt(th.prefill_tps)} tok/s` : BL, miss('model.throughput.prefill_tps')],
+      ['Context', num(sv_.ctx_used) != null && num(sv_.n_ctx) ? `${fK(sv_.ctx_used)} / ${fK(sv_.n_ctx)}` : (num(sv_.n_ctx) ? [blank('ctx_used not exported'), ` / ${fK(sv_.n_ctx)}`] : BL)],
+      ['Slots busy', num(sv_.slots_total) != null ? `${sv_.slots_busy ?? BL} of ${sv_.slots_total}` : BL],
+      ['GPU util', num(m.gpu && m.gpu.util_pct) != null ? `${m.gpu.util_pct}%` : BL]]),
+    sv_.flags ? h('div', { class: 'flags', text: sv_.flags }) : null);
+  const op = panel('Memory split', 'experts in RAM, hot experts cached on GPU');
+  op.append(memBar(m.gpu, 'GPU'), memBar(m.ram, 'RAM'));
+  const cp = panel('Expert cache', ec && num(ec.capacity_mib) ? `${fGiB(ec.capacity_mib)} on GPU` : null);
+  const UNMEASURED = 'Unmeasurable today: llama-server exposes no MoE-cache counters (README checked 2026-12-10). Stays blank until a log parser or patch exists.';
+  if (!ec) cp.append(empty(BL, miss('model.expert_cache')));
+  else {
+    cp.append(kv([['Hit rate', num(ec.hit_rate) != null ? pct(ec.hit_rate) : BL, UNMEASURED],
+      ['Resident slices', num(ec.resident) != null && num(ec.total) ? `${fmtInt(ec.resident)} / ${fmtInt(ec.total)}` : BL, UNMEASURED],
+      ['Evictions', num(ec.evictions_per_min) != null ? `${fmtInt(ec.evictions_per_min)}/min` : BL, UNMEASURED],
+      ['CPU share', num(ec.cpu_share) != null ? f2(ec.cpu_share) : BL, 'Set by --moe-cache-cpu-share; not in the current flags']]));
+    const pl = ec.per_layer_resident || [], nE = num(ar.experts_per_layer) || 128;
+    if (pl.length) cp.append(h('div', { class: 'layers', style: 'margin-top:10px', role: 'img', 'aria-label': `Resident experts per layer, ${pl.length} layers` }, pl.map((n, i) => h('span', { style: { height: pct(n / nE, 1) }, 'data-tip': `Layer ${i}\n${n} of ${nE} resident` }))));
+  }
+  return frag(secHead('system', null), h('div', { class: 'g3' }, mp, op, cp));
+}
+
+/* =====================================================================
+   07 Recall: local approximation over recall_index, or ?recall= endpoint
+   ===================================================================== */
+const STOP = new Set('a an the of to in on for and or is are was were be been with by at from as it its this that these those what which who how when where why my me i we you about do does did should not no into than then there their them our your can could would will just'.split(' '));
+const stem = t => (t.length > 3 && t.endsWith('s') && !t.endsWith('ss')) ? t.slice(0, -1) : t;
+const toks = s => String(s || '').toLowerCase().split(/[^a-z0-9]+/).filter(t => t && !STOP.has(t) && (t.length > 1 || /\d/.test(t))).map(stem);
+const hit = (t, q) => t === q || (q.length >= 3 && t.startsWith(q));
+const params = new URLSearchParams(location.search);
+const isHttp = location.protocol.startsWith('http');
+const recallURL = () => (isHttp && params.get('recall')) || null;
+function recallParams(S) { return Object.assign({ threshold: 2.0, noise_s: 0.4, max_assoc: 4.0, focus_boost: 0.3, activated_boost: 0.1 }, (S.recall_index && S.recall_index.params) || {}); }
+function buildIndex(items) {
+  return items.map(it => { const id = it.id || it.path || ''; const x = Object.assign({}, it, { id, store: it.store || id.split('/')[0] });
+    const f = [toks(x.title), (x.tags || []).flatMap(toks), toks(x.summary), toks(`${x.type} ${x.store}`)]; return { it: x, f, all: [...new Set(f.flat())] }; });
+}
+function runRecall(cue) {
+  const S = app.S, Rr = app.recall, prm = recallParams(S), terms = [...new Set(toks(cue))];
+  const inF = new Set(app.V.focus.map(c => c.id)), inA = new Set(app.V.act.map(c => c.id));
+  const t0 = performance.now();
+  const fan = terms.map(q => Math.max(1, Rr.index.filter(d => d.all.some(t => hit(t, q))).length));
+  const FW = [1, .8, .6, .4];
+  let rows = Rr.index.filter(d => app.filters.has(d.it.store)).map(d => {
+    let Sp = 0, matched = 0;
+    terms.forEach((q, j) => { let best = 0; d.f.forEach((field, k) => { for (const t of field) { const m = t === q ? 1 : hit(t, q) ? .7 : 0; if (m * FW[k] > best) best = m * FW[k]; } });
+      if (best > 0) { matched++; Sp += best * Math.max(.1, prm.max_assoc - Math.log(fan[j])); } });
+    if (terms.length) Sp /= terms.length;
+    const F = inF.has(d.it.id) ? prm.focus_boost : inA.has(d.it.id) ? prm.activated_boost : 0, B = num(d.it.base) ?? 0, A = B + Sp + F;
+    return { it: d.it, B, Sp, F, A, P: 1 / (1 + Math.exp(-(A - prm.threshold) / prm.noise_s)), matched };
+  });
+  if (terms.length) rows = rows.filter(r => r.matched > 0);
+  rows.sort((a, b) => b.A - a.A);
+  return { rows: rows.slice(0, 10), total: rows.length, terms, ms: performance.now() - t0, scored: Rr.index.length, prm };
+}
+async function runRecallRemote(cue) {
+  const u = new URL(recallURL(), location.href); u.searchParams.set('cue', cue); u.searchParams.set('stores', [...app.filters].join(','));
+  const r = await fetch(u, { cache: 'no-store' }); if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const j = await r.json();
+  const all = j.results || [], rows = all.filter(x => !isHyp(x)).map(x => ({ it: x, A: x.A, B: x.B, Sp: x.S, F: x.F, P: x.P }));
+  const held = all.length - rows.length;   // hypotheses dropped here are subtracted from the server's total
+  return { rows, held, total: Math.max(rows.length, (num(j.total) ?? all.length) - held), terms: [...new Set(toks(cue))], ms: j.ms ?? 0, scored: j.scored ?? BL, prm: Object.assign(recallParams(app.S), j.threshold != null ? { threshold: j.threshold } : {}), remote: true };
+}
+function highlight(text, terms) {
+  const f = document.createDocumentFragment();
+  for (const part of String(text || '').split(/([A-Za-z0-9]+)/)) { if (!part) continue; const t = stem(part.toLowerCase());
+    if (terms.length && /^[A-Za-z0-9]+$/.test(part) && !STOP.has(t) && terms.some(q => hit(t, q))) f.append(h('mark', { text: part })); else f.append(part); }
+  return f;
+}
+let recallSeq = 0;
+async function refreshRecall() {
+  const Rr = app.recall; if (!Rr) return;
+  const seq = ++recallSeq; let res, note = null;
+  if (recallURL() && app.cue.trim()) { try { res = await runRecallRemote(app.cue); } catch (e) { note = `remote recall failed (${e.message}); local approximation shown`; res = runRecall(app.cue); } if (seq !== recallSeq) return; }
+  else res = runRecall(app.cue);
+  fill(Rr.meta, h('span', { text: res.terms.length ? `${res.total} match${res.total === 1 ? '' : 'es'}` : 'No cue: highest base activation' }),
+    h('span', { text: ` · ${res.scored} scored · ${res.remote ? 'vault.py recall' : 'local approximation'}` }), res.held ? ` · ${res.held} hypothesis result${res.held === 1 ? '' : 's'} withheld` : null, note ? [' · ', status('warn', note)] : null);
+  Rr.results.replaceChildren(...res.rows.map((r, i) => h('li', { class: 'res' + (r.A < res.prm.threshold ? ' below' : '') },
+    h('span', { class: 'rk', text: String(i + 1).padStart(2, '0') }),
+    h('div', null, h('div', { class: 't' }, highlight(r.it.title, res.terms), ' ', epiChip(epiOf(r.it))), h('div', { class: 's' }, highlight(r.it.summary, res.terms)),
+      h('div', { class: 'path', text: r.it.id })),
+    h('div', { class: 'sc' }, h('b', { text: `A ${f2(r.A)}` }), `B ${f2(r.B)} + S ${f2(r.Sp)} + F ${f2(r.F)}`, h('div', { text: `P ${pct(r.P)}` })))));
+  if (!res.rows.length) Rr.results.append(h('li', { class: 'empty', style: 'padding:8px 0', text: Rr.index.length || recallURL() ? 'Nothing matched.' : 'Nothing to search.' }));
+}
+function renderRecall() {
+  const S = app.S, V = app.V, ri = S.recall_index || {};
+  const index = buildIndex(V.recallItems);
+  const counts = {}; for (const d of index) counts[d.it.store] = (counts[d.it.store] || 0) + 1;
+  const stores = Object.keys(counts).sort((a, b) => (STORE_ORDER.indexOf(a) + 1 || 99) - (STORE_ORDER.indexOf(b) + 1 || 99));
+  const excl = new Set(ri.default_excludes || ['record']);
+  if (!app.filters || !app.filtersTouched) app.filters = new Set(stores.filter(s => !excl.has(s)));
+  const input = h('input', { type: 'search', id: 'cue', placeholder: 'Type a cue', autocomplete: 'off', spellcheck: 'false', 'aria-label': 'Recall cue' }); input.value = app.cue;
+  const results = h('ol', { class: 'results', 'aria-live': 'polite' }), meta = h('div', { class: 'xs muted', style: 'margin-top:8px' });
+  app.recall = { index, input, results, meta };
+  let deb = 0;
+  input.addEventListener('input', () => { app.cue = input.value; clearTimeout(deb); deb = setTimeout(refreshRecall, 80); });
+  input.addEventListener('keydown', e => { if (e.key === 'Escape') { input.value = ''; app.cue = ''; refreshRecall(); input.blur(); } });
+  const chips = h('div', { class: 'chips' }, stores.length ? h('span', { class: 'lbl', text: 'Stores' }) : null, stores.map(s => {
+    const b = h('button', { class: 'chip', type: 'button', 'aria-pressed': String(app.filters.has(s)) }, s === 'record' ? 'record (audit)' : s, h('span', { class: 'c', text: counts[s] }));
+    b.addEventListener('click', () => { app.filtersTouched = true; if (app.filters.has(s)) app.filters.delete(s); else app.filters.add(s); b.setAttribute('aria-pressed', String(app.filters.has(s))); refreshRecall(); });
+    return b;
+  }));
+  const prm = recallParams(S);
+  const out = frag(secHead('recall', index.length ? `${index.length} items indexed` : null));
+  const p = h('div', { class: 'panel' });
+  if (!index.length && !recallURL()) p.append(h('div', { class: 'notice' }, h('b', { text: 'Recall index is empty. ' }), ri.note ? `Exporter says: “${ri.note}”. ` : '', 'Export recall_index.items, or serve ?recall=/api/recall.'));
+  p.append(h('label', { class: 'cue', for: 'cue' }, icon('search'), input), chips, meta, results, withheldNote(V.held.recall),
+    h('details', { class: 'how' }, h('summary', { text: 'How scores work' }),
+      h('code', { text: `A = B + S + F\nP = 1 / (1 + e^(−(A − τ) / s))` }),
+      h('div', { text: `B base-level activation · S spreading activation per cue word, field weight × (${f2(prm.max_assoc)} − ln fan), averaged · F +${f2(prm.focus_boost)} in focus, +${f2(prm.activated_boost)} activated · τ ${f2(prm.threshold)}, s ${f2(prm.noise_s)}. A browser approximation of vault.py recall unless ?recall= is set.` })));
+  out.append(p);
+  queueMicrotask(refreshRecall);
+  return out;
+}
+
+/* =====================================================================
+   Mounting and data loading
+   ===================================================================== */
+const RENDER = { mind: renderMind, plan: renderPlan, memory: renderMemory, self: renderSelf, system: renderSystem, recall: renderRecall };
+function mount(id) {
+  const sec = document.getElementById(id);
+  if (id === 'recall' && app.recall && document.activeElement === app.recall.input) { app.recall.index = buildIndex(app.V.recallItems); refreshRecall(); return; }
+  try { sec.replaceChildren(RENDER[id]()); }
+  catch (e) { console.error(`[${id}]`, e); sec.replaceChildren(secHead(id, null), h('div', { class: 'panel empty', text: `This section failed to render: ${e.message}` })); }
+}
+function renderAll() {
+  try { renderPresence(); } catch (e) { console.error('[presence]', e); $('#presence').replaceChildren(h('div', { class: 'empty', text: `Presence failed to render: ${e.message}` })); }
+  for (const id of Object.keys(RENDER)) mount(id);
+  paintVoice(); paintDataPop();
+  app.day = dayKey(now());
+}
+function applyState(S, origin) {
+  if (!S || typeof S !== 'object') throw new Error('state is not a JSON object');
+  app.S = S; app.V = norm(S); app.origin = origin;
+  renderAll(); paintSource();
+}
+const CORE_FIELDS = ['agent', 'model', 'stats', 'working.focus', 'stores', 'self.journal', 'self.preferences', 'self.temperament', 'prediction.intentions', 'prediction.expectations'];
+const NEW_FIELDS = ['rhythm.ticks', 'rhythm.wandering', 'rhythm.sleep', 'brief', 'proactive', 'voice', 'stats.epistemic', 'stats.quarantine'];
+const has = (S, path) => { let c = S; for (const k of path.split('.')) { c = c == null ? undefined : c[k]; } return c != null; };
+function paintSource() {
+  const el = $('#src'), tx = $('#src-text'), S = app.S || {};
+  const g = T(S.generated_at), age = isFinite(g) ? fmtDur(now() - Math.min(g, now())) : null;
+  // "Live" window: ?fresh= if given, else twice the exporter's declared period, else 5 min.
+  const fresh = Number(params.get('fresh')) > 0 ? Number(params.get('fresh')) : num(S.export_period_s) > 0 ? 2 * S.export_period_s : 300;
+  const live = app.origin === 'fetch' && !app.stale && isFinite(g) && now() - g <= fresh * 1000;
+  el.classList.toggle('live', live);
+  el.classList.toggle('stale', app.origin === 'fetch' && app.stale);   // amber only when the fetch fails; an old export is not a fault
+  let t;
+  if (app.origin === 'none') t = 'No state';
+  else if (S.sample) t = 'Sample data, not Mira';
+  else if (app.origin === 'snapshot') t = `Snapshot · exported ${age ? age + ' ago' : 'at an unknown time'}`;
+  else if (app.origin.startsWith('file:')) t = `${app.origin} · exported ${age ? age + ' ago' : BL}`;
+  else if (app.stale) t = `Stale · last fetch ${fmtDur(now() - app.lastFetch)} ago`;
+  else t = live ? `Live · ${age}` : `Export ${age || BL} old`;
+  tx.textContent = t;
+  el.setAttribute('data-tip', app.origin === 'snapshot' ? 'Embedded copy of state.json, not live. Served over HTTPS, the page polls state.json instead.' : `state.json exported ${isFinite(g) ? fDate.format(g) + ' ' + fmtClock(g) : 'at an unknown time'}${app.origin === 'fetch' ? `; polled every ${pollSeconds()} s` : ''}`);
+}
+function paintDataPop() {
+  const pop = $('#data-pop'), S = app.S || {}, g = T(S.generated_at);
+  const missCore = CORE_FIELDS.filter(p => !has(S, p)), missNew = NEW_FIELDS.filter(p => !has(S, p));
+  const held = Object.values((app.V && app.V.held) || {}).reduce((a, b) => a + (b || 0), 0);
+  const load = h('button', { class: 'btn', type: 'button', text: 'Load a state.json…', style: 'margin-top:10px' });
+  load.addEventListener('click', () => $('#file').click());
+  fill(pop,
+    h('dl', null, h('dt', { text: 'Source' }), h('dd', { text: app.origin === 'fetch' ? statePath() : app.origin || BL }),
+      h('dt', { text: 'Schema' }), h('dd', { text: S.schema || 'not declared' }),
+      h('dt', { text: 'Exported' }), h('dd', { text: isFinite(g) ? `${fDate.format(g)} ${fmtClock(g)}` : 'unknown' }),
+      h('dt', { text: 'Polling' }), h('dd', { text: isHttp ? `every ${pollSeconds()} s` : 'off (opened as a file)' }),
+      h('dt', { text: 'Withheld' }), h('dd', { text: `${held} hypothesis item${held === 1 ? '' : 's'}` })),
+    h('h4', { text: missCore.length ? `Missing (${missCore.length})` : 'Core fields' }), missCore.length ? h('ul', null, missCore.map(m => h('li', { class: 'mono xs', text: m }))) : status('ok', 'All present'),
+    h('h4', { text: `Proposed additions not exported (${missNew.length})` }), missNew.length ? h('ul', null, missNew.map(m => h('li', { class: 'mono xs', text: m }))) : status('ok', 'All present'),
+    app.ignored.length ? [h('h4', { text: 'Ignored' }), h('ul', null, app.ignored.map(m => h('li', { class: 'xs', text: m })))] : null,
+    h('p', { class: 'xs muted', style: 'margin:10px 0 0', text: 'Blank (—) means not measured or not exported. Nothing on this page is simulated.' }), load);
+}
+const statePath = () => params.get('state') || 'state.json';
+const pollSeconds = () => { const p = Number(params.get('poll')); return params.has('poll') && isFinite(p) && p >= 0 ? p : 15; };
+async function fetchState() {
+  if (!isHttp) return false;
+  const ctl = new AbortController(); const tm = setTimeout(() => ctl.abort(), 5000);
+  try {
+    const r = await fetch(statePath(), { cache: 'no-store', signal: ctl.signal });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const S = await r.json();
+    app.stale = false; app.lastFetch = now();
+    if (!app.S || app.origin !== 'fetch' || S.generated_at !== app.S.generated_at) applyState(S, 'fetch'); else paintSource();
+    return true;
+  } catch (e) {
+    if (app.origin === 'fetch') { app.stale = true; paintSource(); }
+    console.warn('state fetch failed:', e.message); return false;
+  } finally { clearTimeout(tm); }
+}
+function toast(msg) { const t = $('#toast'); t.textContent = msg; t.classList.remove('hide'); clearTimeout(toast.tm); toast.tm = setTimeout(() => t.classList.add('hide'), 3200); }
+function loadFile(file) {
+  if (!file) return;
+  const rd = new FileReader();
+  rd.onload = () => { try { applyState(JSON.parse(rd.result), `file: ${file.name}`); toast(`Loaded ${file.name}`); } catch (e) { toast(`Could not load ${file.name}: ${e.message}`); } };
+  rd.readAsText(file);
+}
+
+/* =====================================================================
+   Chat. Same endpoints and the same localStorage key ('agent-chat') the
+   voice client reads for its thread, so voice and text share a thread.
+   ===================================================================== */
+const CHAT_KEY = 'agent-chat';
+const chat = { current: (() => { try { return localStorage.getItem(CHAT_KEY); } catch { return null; } })(), list: [], ok: false };
+const setCurrent = id => { chat.current = id; try { if (id) localStorage.setItem(CHAT_KEY, id); else localStorage.removeItem(CHAT_KEY); } catch {} };
+// Read the body whatever the status, so a server-side {error} reaches the user (rev 1 did this too).
+const api = (path, opts) => fetch(path, Object.assign({ cache: 'no-store' }, opts)).then(async r => {
+  let j = null; try { j = await r.json(); } catch {}
+  if (!r.ok) { const e = new Error((j && j.error) || `HTTP ${r.status}`); e.status = r.status; e.server = true; throw e; }
+  return j;
+});
+const logEl = () => $('#chat-log');
+const scrollLog = () => { const l = logEl(); l.scrollTop = l.scrollHeight; };
+function bubble(role, text, opts = {}) {
+  const d = h('div', { class: `msg ${role === 'user' ? 'me' : role === 'sys' ? 'sys' : 'her'}${opts.voice ? ' voice' : ''}${opts.pending ? ' pending' : ''}`, id: opts.id || null });
+  d.textContent = text; logEl().append(d); scrollLog(); return d;
+}
+function renderThreads() {
+  const list = $('#chat-list');
+  list.replaceChildren(...chat.list.map(c => {
+    const del = h('button', { type: 'button', 'aria-label': `Delete chat ${c.title || ''}`, title: 'Delete chat', text: '×' });
+    del.addEventListener('click', e => { e.stopPropagation(); if (!confirm(`Delete “${c.title || 'this chat'}”?`)) return;
+      api('/api/chats/' + encodeURIComponent(c.id), { method: 'DELETE' }).catch(() => {}).then(() => { if (chat.current === c.id) { setCurrent(null); logEl().replaceChildren(); } refreshThreads(); }); });
+    const row = h('div', { class: 'thr' + (c.id === chat.current ? ' cur' : ''), role: 'listitem', tabindex: '0' }, h('span', { class: 't', text: c.title || c.id }), del);
+    const go = () => { closeThreads(); openChat(c.id); };
+    row.addEventListener('click', go); row.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    return row;
+  }));
+  if (!chat.list.length) list.append(h('div', { class: 'empty', style: 'padding:6px 8px', text: 'No saved chats.' }));
+  const cur = chat.list.find(c => c.id === chat.current);
+  $('#thread-title').textContent = cur ? (cur.title || 'Untitled chat') : 'Threads';
+}
+function refreshThreads() { return api('/api/chats').then(cs => { chat.ok = true; chat.list = Array.isArray(cs) ? cs : []; renderThreads(); }); }
+function openChat(id) {
+  setCurrent(id);
+  return api('/api/chats/' + encodeURIComponent(id)).then(c => {
+    logEl().replaceChildren();
+    for (const m of c.messages || []) if (m.role === 'user' || m.role === 'assistant') bubble(m.role, m.content || '');
+    renderThreads(); $('#chat-input').focus();
+  }).catch(e => {
+    if (e.status === 404) { setCurrent(null); logEl().replaceChildren(); renderThreads(); bubble('sys', 'That chat no longer exists.'); return; }   // don't leave voice pointing at a dead thread
+    bubble('sys', `Could not open that chat: ${e.message}`);
+  });
+}
+function send() {
+  const input = $('#chat-input'), btn = $('#chat-send');
+  const text = input.value.trim(); if (!text || btn.disabled) return;
+  input.value = ''; grow(); bubble('user', text);
+  const wait = bubble('assistant', '…', { pending: true }); btn.disabled = true;
+  api('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ chat_id: chat.current, message: text }) })
+    .then(d => {
+      wait.classList.remove('pending'); wait.textContent = d.reply || ('Error: ' + (d.error || 'no reply'));
+      if (d.chat_id) setCurrent(d.chat_id);
+      if (d.tok_s) { app.lastTps = d.tok_s; $('#chat-speed').textContent = `last reply ${d.tok_s} tok/s`; const s = $('#sys-last-tps'); if (s) s.textContent = `${d.tok_s} tok/s`; }
+      return refreshThreads();
+    })
+    .catch(e => { wait.classList.remove('pending'); wait.textContent = e.server ? `Error: ${e.message}` : `Could not reach the model: ${e.message}`; })
+    .finally(() => { btn.disabled = false; input.focus(); scrollLog(); });
+}
+function grow() { const t = $('#chat-input'); t.style.height = 'auto'; t.style.height = Math.min(160, t.scrollHeight) + 'px'; }
+function closeThreads() { $('#thread-pop').hidden = true; $('#thread-btn').setAttribute('aria-expanded', 'false'); }
+function wireChat() {
+  $('#chat-form').addEventListener('submit', e => { e.preventDefault(); send(); });
+  const input = $('#chat-input');
+  input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); send(); } });
+  input.addEventListener('input', grow);
+  $('#chat-new').addEventListener('click', () => api('/api/chats', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{}' }).then(c => openChat(c.id)).catch(e => bubble('sys', `Could not start a chat: ${e.message}`)));
+  $('#thread-btn').addEventListener('click', e => { e.stopPropagation(); const p = $('#thread-pop'); p.hidden = !p.hidden; $('#thread-btn').setAttribute('aria-expanded', String(!p.hidden)); });
+  document.addEventListener('click', e => { const p = $('#thread-pop'); if (!p.hidden && !p.contains(e.target)) closeThreads(); });
+  if (!isHttp) { bubble('sys', 'Chat needs the dashboard server. This page was opened as a file.'); input.disabled = true; $('#chat-send').disabled = true; $('#chat-new').disabled = true; return; }
+  refreshThreads().then(() => { if (chat.current) openChat(chat.current); }).catch(e => bubble('sys', `Chat server unreachable (${e.message}).`));
+}
+// Voice display adapter: same contract as rev 1 (transcript → user line, reply → assistant line, done marks interruption).
+window.MiraDash = {
+  thread: () => chat.current,
+  voiceEvent(ev) {
+    let cur = chat.current; try { cur = localStorage.getItem(CHAT_KEY); } catch {}
+    if (!ev || ev.thread_id !== cur) return;
+    const role = ev.type === 'transcript' ? 'user' : 'assistant';
+    const id = 'voice-' + ev.turn_id + '-' + role;
+    let line = document.getElementById(id);
+    if (ev.type === 'done') { if (line && ev.status !== 'complete') line.append(' [interrupted]'); refreshThreads().catch(() => {}); return; }
+    if (!line) line = bubble(role, '', { id, voice: true });
+    line.append(document.createTextNode(ev.text || '')); scrollLog();
+  },
+  voiceMissing(msg) { app.voice.kind = 'none'; app.voice.mic = false; app.voice.text = msg || ''; paintVoice(); },
+};
+
+/* ---------- chrome: tooltip, nav, keys, popovers ---------- */
+function wireChrome() {
+  const tip = $('#tip');
+  document.addEventListener('pointermove', e => {
+    const el = e.target && e.target.closest && e.target.closest('[data-tip]');
+    const txt = el && el.getAttribute('data-tip');
+    if (!txt) { tip.hidden = true; return; }
+    tip.textContent = txt; tip.hidden = false;
+    let x = e.clientX + 14, y = e.clientY + 16;
+    if (x + tip.offsetWidth > innerWidth - 8) x = e.clientX - tip.offsetWidth - 14;
+    if (y + tip.offsetHeight > innerHeight - 8) y = e.clientY - tip.offsetHeight - 12;
+    tip.style.transform = `translate(${Math.max(8, x)}px, ${Math.max(8, y)}px)`;
+  }, { passive: true });
+  addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+  const links = new Map($$('#nav a').map(a => [a.getAttribute('href').slice(1), a]));
+  if ('IntersectionObserver' in window) {
+    const io = new IntersectionObserver(es => { for (const en of es) if (en.isIntersecting) { links.forEach(a => a.classList.remove('active')); const a = links.get(en.target.id); if (a) a.classList.add('active'); } }, { rootMargin: '-35% 0px -60% 0px' });
+    SECTIONS.forEach(s => io.observe(document.getElementById(s.id)));
+  }
+  links.get('talk').classList.add('active');
+  // The voice client listens for Space on window as push-to-talk and skips only input/textarea/select/button/a.
+  // Space on our other focusable controls (journal entries, thread rows, <summary>) must not start a recording:
+  // stop it at document, before it reaches window. Our own handlers still run.
+  document.addEventListener('keydown', e => {
+    if ((e.code === 'Space' || e.key === ' ') && e.target && e.target.closest &&
+        e.target.closest('[role="button"],[role="listitem"],summary,[tabindex]') && !e.target.closest('#mira-voice')) e.stopPropagation();
+  });
+  document.addEventListener('keydown', e => {
+    const tag = (e.target.tagName || '').toLowerCase();
+    if (e.key === 'Escape') { $('#data-pop').hidden = true; closeThreads(); }
+    if (tag === 'input' || tag === 'textarea' || e.target.isContentEditable || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === '/') { e.preventDefault(); $('#chat-input').focus(); }
+    const n = Number(e.key); if (n >= 1 && n <= SECTIONS.length) document.getElementById(SECTIONS[n - 1].id).scrollIntoView();
+  });
+  const db = $('#data-btn'), pop = $('#data-pop');
+  db.addEventListener('click', e => { e.stopPropagation(); pop.hidden = !pop.hidden; db.setAttribute('aria-expanded', String(!pop.hidden)); });
+  document.addEventListener('click', e => { if (!pop.hidden && !pop.contains(e.target)) { pop.hidden = true; db.setAttribute('aria-expanded', 'false'); } });
+  const file = $('#file');
+  file.addEventListener('change', () => { loadFile(file.files[0]); file.value = ''; });
+  addEventListener('dragover', e => e.preventDefault());
+  addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer && e.dataTransfer.files[0]) loadFile(e.dataTransfer.files[0]); });
+}
+function tick() {
+  if (app.S && app.day && app.day !== dayKey(now())) { app.V = norm(app.S); renderAll(); }   // midnight: "today" labels must follow the clock
+  for (const el of $$('[data-rel]')) el.textContent = rel(+el.dataset.rel);
+  for (const el of $$('[data-cd]')) { const t = +el.dataset.cd; el.textContent = t >= now() ? rel(t) : `due ${fmtDur(now() - t)} ago`; }
+  for (const el of $$('[data-since]')) el.textContent = fmtDur(now() - +el.dataset.since);
+  const f = tod(now()), hand = $('#now-hand'), dot = $('#now-dot');
+  if (hand) { const [x1, y1] = P2(R.ring + 4, f), [x2, y2] = P2(R.clock + 7, f), [dx, dy] = P2(R.clock, f);
+    hand.setAttribute('x1', x1); hand.setAttribute('y1', y1); hand.setAttribute('x2', x2); hand.setAttribute('y2', y2); dot.setAttribute('cx', dx); dot.setAttribute('cy', dy); }
+}
+function readSnapshot() { try { return JSON.parse($('#state-snapshot').textContent); } catch (e) { console.error('embedded snapshot is not valid JSON', e); return null; } }
+function renderNoState() {
+  app.S = {}; app.V = norm({}); app.origin = 'none';
+  renderAll(); $('#src-text').textContent = 'No state';
+}
+
+async function boot() {
+  wireChrome(); watchVoice(); wireChat();
+  const snap = readSnapshot();
+  const ok = await fetchState();
+  if (!ok) { if (snap) applyState(snap, 'snapshot'); else renderNoState(); }
+  if (isHttp && pollSeconds() > 0) setInterval(fetchState, pollSeconds() * 1000);
+  setInterval(tick, 1000);
+  setInterval(() => { if (app.S) paintSource(); }, 15000);
+  readVoice($('#mira-voice'));
+}
+// Render something immediately (empty frame), then load state.
+app.S = {}; app.V = norm({}); app.origin = 'none';
+try { renderPresence(); } catch {}
+boot();
+})();
+</script>
+<script src="/voice_client.js?v=4"></script>
+<script>
+/* Voice mount: identical options to rev 1 (token, wss :8766/voice, thread from 'agent-chat'). */
+(function () {
+  var root = document.getElementById('mira-voice');
+  if (typeof window.mountMiraVoice !== 'function') {
+    root.setAttribute('data-missing', '');
+    root.textContent = location.protocol === 'https:' ? 'Voice client did not load (/voice_client.js).' : 'Voice needs the HTTPS dashboard.';
+    if (window.MiraDash) window.MiraDash.voiceMissing(root.textContent);
+    return;
+  }
+  try {
+    var url = new URL('/voice', location.href); url.protocol = 'wss:'; url.port = '8766';
+    window.MiraDash.voice = window.mountMiraVoice({ token: 'lan', mount: root, url: url.href,
+      getThreadId: function () { return localStorage.getItem('agent-chat'); },
+      onMessage: function (event) { window.MiraDash.voiceEvent(event); } });
+  } catch (e) {
+    root.setAttribute('data-missing', '');
+    root.textContent = 'Voice unavailable: ' + e.message;
+    window.MiraDash.voiceMissing(root.textContent);
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,17 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Mira voice baseline</title>
+<style>body{font-family:system-ui,sans-serif;background:#1c1a17;color:#eee;max-width:760px;margin:40px auto;padding:0 20px}
+table{border-collapse:collapse;margin:16px 0}td,th{padding:6px 14px;border-bottom:1px solid #444;text-align:left}
+.dim{opacity:.65}</style></head><body>
+<h1>How Mira hears the operator</h1><p class="dim" id="meta">loading</p><div id="out"></div>
+<script>
+fetch('/voice_baseline.json').then(r=>r.json()).then(st=>{
+ const g=st.global||st, buckets=st.buckets||{};
+ document.getElementById('meta').textContent=g.count+' samples total, '+(st.corrections||[]).length+' corrections filed. Baselines adapt slowly (max 1/40 per sample).';
+ function table(name,p){if(!p||!p.count)return '';
+  let rows=Object.keys(p.mean).map(k=>'<tr><td>'+k+'</td><td>'+p.mean[k].toFixed(2)+'</td><td class=dim>sd '+Math.sqrt(p['var'][k]||0).toFixed(2)+'</td></tr>').join('');
+  return '<h2>'+name+' ('+p.count+' samples)</h2><table>'+rows+'</table>';}
+ let html=table('Global',g);
+ for(const b of ['morning','day','evening','late']) html+=table(b,buckets[b]);
+ document.getElementById('out').innerHTML=html||'No data yet.';
+});
+</script></body></html>

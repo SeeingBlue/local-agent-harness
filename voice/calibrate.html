@@ -1,0 +1,47 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Mira voice calibration</title>
+<style>body{font-family:system-ui,sans-serif;background:#1c1a17;color:#eee;max-width:760px;margin:40px auto;padding:0 20px}
+#prompt{font-size:26px;line-height:1.4;margin:24px 0}#label{opacity:.6;text-transform:uppercase;letter-spacing:.1em;font-size:13px}
+#progress{opacity:.7}button{font-size:16px;padding:10px 18px;border-radius:10px}</style></head>
+<body><h1>Voice calibration for Mira</h1>
+<p>Read each prompt out loud the way you would actually say it to a person in the room. Lean into the label: questions should sound like real questions, sarcasm dripping, excited actually excited, tired actually tired. Exaggerating slightly is better than reading flat, because Mira learns the contrast. Natural beats theatrical, but do not hold back. Hold the talk button, speak, release. About 4 minutes. This teaches Mira your baseline: how your questions rise, how your statements land, your normal pace and pitch.</p>
+<p id="progress"></p><p id="label"></p><p id="prompt"></p>
+<div id="mira-voice"></div><p><button onclick="i++;show()">Skip prompt</button></p><p id="heard" style="opacity:.7"></p>
+<script src="/voice_client.js?v=4"></script>
+<script>
+var PROMPTS=[
+ ["statement","The meeting starts at three in the afternoon."],
+ ["statement","I left the keys on the kitchen counter."],
+ ["statement","We need to pick up the girls at two thirty."],
+ ["question","What time does the meeting start?"],
+ ["question","Did you leave the keys on the counter?"],
+ ["question","Are we picking up the girls today?"],
+ ["question","You already finished the whole thing?"],
+ ["emphasis","I said Tuesday, not Thursday."],
+ ["emphasis","That is exactly what I was talking about."],
+ ["numbers","The total came to four hundred twenty seven dollars."],
+ ["numbers","Call me back at five five five, zero one nine two."],
+ ["excited","That is great news, I cannot wait to tell everyone!"],
+ ["tired","I am pretty worn out, let us just call it a night."],
+ ["sarcasm","Oh great, another meeting. Just what I needed."],
+ ["sarcasm","Yeah, because that always works out so well."],
+ ["quiet","Hey, keep it down, the kids are asleep."],
+ ["loud","Hey! Can you hear me from over there?"],
+ ["fast","We have to go right now or we are going to be late."],
+ ["slow","Let me think about that for a minute before I answer."],
+ ["spontaneous","Now talk for about twenty seconds about anything: your morning, a project, whatever comes to mind. Do not read, just talk."],
+ ["spontaneous","Tell Mira one thing you want her to help with this week, in your own words."]];
+var i=0;
+function show(){
+ if(i>=PROMPTS.length){document.getElementById('prompt').textContent='Done. Mira has your baseline. You can close this page.';
+  document.getElementById('label').textContent='';document.getElementById('progress').textContent='';return;}
+ document.getElementById('progress').textContent='Prompt '+(i+1)+' of '+PROMPTS.length;
+ document.getElementById('label').textContent=PROMPTS[i][0];
+ document.getElementById('prompt').textContent=PROMPTS[i][1];}
+var url=new URL('/voice',location.href);url.protocol='wss:';url.port='8766';
+mountMiraVoice({token:'lan',mount:document.getElementById('mira-voice'),url:url.href,
+ getThreadId:function(){return 'calibration:'+PROMPTS[Math.min(i,PROMPTS.length-1)][0];},
+ onMessage:function(e){
+  if(e.type==='transcript')document.getElementById('heard').textContent='Heard: '+e.text;
+  if(e.type==='done'&&e.status==='complete'){i++;show();}}});
+show();
+</script></body></html>
