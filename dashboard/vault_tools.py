@@ -184,7 +184,7 @@ FUNCS["web_search"] = web_search
 
 # --- connectors ---
 def github_search(query, count=8):
-    import urllib.parse as _up
+    import urllib.parse as _up, os
     url = "https://api.github.com/search/repositories?q=" + _up.quote(query) + "&per_page=%d&sort=stars" % int(count)
     req = urllib.request.Request(url, headers={"User-Agent": "the agentAgent/1.0", "Accept": "application/vnd.github+json"})
     try:
@@ -197,3 +197,38 @@ def github_search(query, count=8):
     return "\n".join(out)
 FUNCS["github_search"] = github_search
 TOOLS.append(_tool("github_search", "Search public GitHub repositories by keywords. Use for questions about what projects exist publicly. Try multiple query variations before concluding something does not exist.", {"query": S, "count": {"type": "number"}}, ["query"]))
+
+def weather(place=""):
+    import urllib.parse as _up, os
+    place = place or os.environ.get("MIRA_HOME_PLACE", "your town")
+    geo = json.load(urllib.request.urlopen("https://geocoding-api.open-meteo.com/v1/search?name=" + _up.quote(place) + "&count=1", timeout=15))
+    if not geo.get("results"):
+        return "place not found"
+    g = geo["results"][0]
+    url = ("https://api.open-meteo.com/v1/forecast?latitude=%s&longitude=%s"
+           "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m"
+           "&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max,weather_code"
+           "&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=auto&forecast_days=3") % (g["latitude"], g["longitude"])
+    d = json.load(urllib.request.urlopen(url, timeout=15))
+    c, dy = d["current"], d["daily"]
+    out = ["%s now: %sF feels %sF wind %s mph" % (g["name"], c["temperature_2m"], c["apparent_temperature"], c["wind_speed_10m"])]
+    for i in range(len(dy["time"])):
+        out.append("%s: high %sF low %sF precip %s%%" % (dy["time"][i], dy["temperature_2m_max"][i], dy["temperature_2m_min"][i], dy["precipitation_probability_max"][i]))
+    return "\n".join(out)
+FUNCS["weather"] = weather
+TOOLS.append(_tool("weather", "Current weather and 3-day forecast for a place (default your town).", {"place": S}, []))
+
+def news(topic="", count=8):
+    import urllib.parse as _up, xml.etree.ElementTree as ET
+    q = topic or "technology"
+    url = "https://news.google.com/rss/search?q=" + _up.quote(q) + "&hl=en-US&gl=US&ceid=US:en"
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 the agentAgent/1.0"})
+    root = ET.fromstring(urllib.request.urlopen(req, timeout=20).read())
+    out = []
+    for item in root.iter("item"):
+        out.append("- %s (%s) %s" % (item.findtext("title"), item.findtext("pubDate"), item.findtext("link")))
+        if len(out) >= int(count):
+            break
+    return "\n".join(out) or "no headlines"
+FUNCS["news"] = news
+TOOLS.append(_tool("news", "Latest headlines for a topic via RSS. Cite sources.", {"topic": S, "count": {"type": "number"}}, []))
