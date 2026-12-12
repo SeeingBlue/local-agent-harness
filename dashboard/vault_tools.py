@@ -70,6 +70,9 @@ def run(name, args):
     if fn is None:
         return "unknown tool"
     try:
+        import time as _t
+        with open(Path.home()/'agent-dashboard/tool-usage.jsonl','a') as _f:
+            _f.write(json.dumps({'tool':name,'at':_t.time()})+chr(10))
         return str(fn(**args))
     except Exception as e:
         return "tool error: " + str(e)

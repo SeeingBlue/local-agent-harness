@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Overwrite sample state.json fields with live vault/model data."""
-import json, subprocess, urllib.request, datetime, re
+import json, subprocess, urllib.request, datetime, re, os, math
 from pathlib import Path
 ROOT = Path(__file__).parent
 VAULT = Path.home() / "human-memory-vault"
@@ -481,6 +481,58 @@ s["rhythm"] = {
                        "produced": 1 if _briefs and _briefs[-1].get("date") == now.date().isoformat() else 0}},
     "schedules": _schedules,
 }
+# --- connectors (2026-12-11): configured from env, uses from the tool-usage log ---
+# Mirrors vault_tools.py. Public connectors need no credentials: always configured.
+# Personal connectors are configured only if every env var their tool checks is non-empty
+# (same test as vault_tools: HA needs both HA_URL and HA_TOKEN). This reads the EXPORTER's
+# environment; only the boolean is exported, never a value.
+# uses / last_used: vault_tools.run appends {"tool", "at": epoch seconds} to the log on every
+# call attempt, before the tool runs, so errors and "not configured" replies count too.
+# No log file (or an unreadable one) means unknown: uses is null, not 0.
+_CONNECTORS = (("web_search", "Web search", "public", ()),
+               ("github_search", "GitHub search", "public", ()),
+               ("weather", "Weather", "public", ()),
+               ("news", "News", "public", ()),
+               ("home_assistant", "Home Assistant", "personal", ("HA_URL", "HA_TOKEN")),
+               ("calendar", "Calendar", "personal", ("CALENDAR_ICS_URL",)))
+_usage_log = Path.home() / "agent-dashboard" / "tool-usage.jsonl"   # the path vault_tools.run writes
+_uses, _last, _first, _skipped = {}, {}, None, 0
+try:
+    _raw = _usage_log.read_text(encoding="utf-8", errors="replace")
+except OSError:
+    _raw = None
+for _line in (_raw or "").splitlines():
+    if not _line.strip():
+        continue
+    try:
+        _e = json.loads(_line)
+        _tool, _at = _e["tool"], _e["at"]
+        if not isinstance(_tool, str) or isinstance(_at, bool) or not isinstance(_at, (int, float)) \
+                or not math.isfinite(_at):
+            raise ValueError("bad entry")
+        _at = float(_at)
+        datetime.datetime.fromtimestamp(_at)   # out-of-range epochs are skipped, not exported
+    except Exception:
+        _skipped += 1   # malformed, or a line still being written
+        continue
+    _uses[_tool] = _uses.get(_tool, 0) + 1
+    if _at > _last.get(_tool, -math.inf):
+        _last[_tool] = _at
+    if _first is None or _at < _first:
+        _first = _at
+s["connectors"] = [{"id": _cid, "label": _label, "kind": _kind,
+                    "configured": all(os.environ.get(_v, "") for _v in _needs),   # all(()) is True: public
+                    "uses": _uses.get(_cid, 0) if _raw is not None else None,
+                    "last_used": _iso(_last[_cid]) if _cid in _last else None}
+                   for _cid, _label, _kind, _needs in _CONNECTORS]
+s["connector_log"] = {"path": "~/agent-dashboard/tool-usage.jsonl", "found": _raw is not None,
+                      "first_at": _iso(_first) if _first is not None else None,
+                      "skipped_lines": _skipped}
+if isinstance(s.get("sources"), dict):
+    s["sources"]["connectors"] = ("configured: kind=public always; personal from env HA_URL+HA_TOKEN / "
+                                  "CALENDAR_ICS_URL as seen by the exporter (values never exported). "
+                                  "uses, last_used: ~/agent-dashboard/tool-usage.jsonl from vault_tools.run "
+                                  "(call attempts, whatever the outcome)")
 tmp = ROOT / "state.tmp"
 tmp.write_text(json.dumps(s))
 tmp.replace(ROOT / "state.json")

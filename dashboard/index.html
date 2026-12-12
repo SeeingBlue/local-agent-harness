@@ -290,6 +290,18 @@ main{max-width:1440px;margin:0 auto;padding:12px 18px 80px}
 .layers{display:flex;align-items:flex-end;gap:1px;height:36px;border-bottom:1px solid var(--base)}
 .layers span{flex:1;background:var(--act);opacity:.8;border-radius:2px 2px 0 0;min-height:2px}
 .flags{margin-top:8px;font-family:var(--mono);font-size:10.5px;color:var(--faint);word-break:break-word}
+/* connectors (System): one tile per connector, in exporter order. Status is icon + word, never colour alone. */
+.conn-panel{margin-top:12px}
+.conn-grid{display:grid;gap:8px;grid-template-columns:repeat(6,minmax(0,1fr))}
+.conn{background:var(--sunken);border:1px solid var(--line);border-radius:9px;padding:8px 10px;min-width:0}
+.conn .r1{display:flex;align-items:baseline;gap:8px;min-width:0}
+.conn .nm{color:var(--ink);font-weight:600;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.conn.off .nm{color:var(--ink-2)}
+.conn .ct{margin-left:auto;font-size:20px;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap}
+.conn .ct small{font-size:11px;font-weight:400;color:var(--muted);margin-left:4px}
+.conn .r2{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin-top:3px}
+.conn .ft{font-size:11.5px;color:var(--muted);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.conn .nd{font-family:var(--mono);font-size:10.5px;color:var(--faint);margin-top:2px;word-break:break-word}
 .cue{display:flex;align-items:center;gap:8px;background:var(--sunken);border:1px solid var(--line-2);border-radius:10px;padding:0 12px;height:42px}
 .cue:focus-within{border-color:var(--act);box-shadow:0 0 0 3px rgba(57,135,229,.18)}
 .cue svg{width:15px;height:15px;color:var(--muted);flex:none}
@@ -312,6 +324,9 @@ details.how code{display:block;font-family:var(--mono);font-size:12px;color:var(
 #toast{position:fixed;left:18px;bottom:18px;z-index:100;background:var(--surface);border:1px solid var(--line-2);color:var(--ink);border-radius:10px;padding:9px 13px;font-size:13px;transition:opacity .3s}
 #toast.hide{opacity:0;pointer-events:none}
 
+@media (max-width:1280px){
+  .conn-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 @media (max-width:1100px){
   .talk{grid-template-columns:minmax(0,1fr)}
   .chat{height:max(460px,72vh)}
@@ -324,6 +339,7 @@ details.how code{display:block;font-family:var(--mono);font-size:12px;color:var(
   main{padding:10px 10px 60px}
   .presence{display:flex}
   .g2,.g3,.g4{grid-template-columns:minmax(0,1fr)}
+  .conn-grid{grid-template-columns:repeat(2,minmax(0,1fr))} .conn .nm{white-space:normal}
   .health>div{border-left:0;border-top:1px solid var(--line)}
   .res{grid-template-columns:20px minmax(0,1fr)} .res .sc{grid-column:2;text-align:left}
   .msg{max-width:92%}
@@ -1144,7 +1160,8 @@ function renderSelf() {
 }
 
 /* =====================================================================
-   06 System: model, memory split, expert cache (blank where unmeasured)
+   06 System: model, memory split, expert cache (blank where unmeasured),
+   connectors (exactly what the exporter reports)
    ===================================================================== */
 function memBar(d, title) {
   if (!d) return h('div', null, h('div', { class: 'lbl', text: title }), blank(miss('model.' + title.toLowerCase())));
@@ -1189,7 +1206,46 @@ function renderSystem() {
     const pl = ec.per_layer_resident || [], nE = num(ar.experts_per_layer) || 128;
     if (pl.length) cp.append(h('div', { class: 'layers', style: 'margin-top:10px', role: 'img', 'aria-label': `Resident experts per layer, ${pl.length} layers` }, pl.map((n, i) => h('span', { style: { height: pct(n / nE, 1) }, 'data-tip': `Layer ${i}\n${n} of ${nE} resident` }))));
   }
-  return frag(secHead('system', null), h('div', { class: 'g3' }, mp, op, cp));
+  return frag(secHead('system', null), h('div', { class: 'g3' }, mp, op, cp), connectorsPanel(app.V.S));
+}
+// Connectors: configured is the exporter's env check (true / false; anything else stays blank),
+// uses and last_used come from tool-usage.jsonl. Nothing is inferred or filled in here.
+const CONN_NEEDS = { home_assistant: 'HA_URL + HA_TOKEN', calendar: 'CALENDAR_ICS_URL' };   // mirrors vault_tools.py; hint text only
+function connectorsPanel(S) {
+  const list = Array.isArray(S.connectors) ? S.connectors.filter(c => c && typeof c === 'object') : null;
+  const lg = S.connector_log && typeof S.connector_log === 'object' ? S.connector_log : null;
+  const logPath = (lg && lg.path) || 'tool-usage.jsonl';
+  const first = lg ? T(lg.first_at) : NaN;
+  const noLog = `Usage unknown: the exporter found no readable ${logPath}. vault_tools.run creates it on the first tool call.`;
+  const logNote = lg && lg.found === false ? h('span', { 'data-tip': noLog, text: 'no usage log' })
+    : isFinite(first) ? h('span', { 'data-tip': `Counted from ${logPath}, written by vault_tools.run.\nFirst entry ${fDate.format(first)} ${fmtClock(first)}; calls before logging began are not counted.`, text: `calls since ${fDate.format(first)}` }) : null;
+  const confNote = list ? `${list.filter(c => c.configured === true).length} of ${list.length} configured` : null;
+  const p = panel('Connectors', confNote, confNote && logNote ? ' · ' : null, logNote);
+  p.classList.add('conn-panel');
+  if (!list) { p.append(empty('Not exported yet.', miss('connectors'))); return p; }
+  if (!list.length) { p.append(empty('No connectors exported.')); return p; }
+  const usesTip = `Tool calls logged by vault_tools.run, whatever the outcome: errors and “not configured” replies count.`;
+  p.append(h('div', { class: 'conn-grid' }, list.map(c => {
+    const kind = c.kind != null ? String(c.kind) : null, need = Object.hasOwn(CONN_NEEDS, c.id) ? CONN_NEEDS[c.id] : null;
+    const u = num(c.uses), last = T(c.last_used);
+    const st = c.configured === true
+      ? h('span', { 'data-tip': kind === 'public' ? 'Public endpoint, no credentials needed. Reachability is not checked.' : `${need || 'Settings'} set in the exporter’s environment. Not tested against the service.` }, status('ok', 'configured'))
+      : c.configured === false
+        ? h('span', { 'data-tip': `Not configured${need ? ': set ' + need : ''}.\nChecked in the exporter’s environment.` }, status('quiet', 'not configured'))
+        : blank(miss(`connectors[].configured (${c.id})`));
+    const lastEl = isFinite(last) ? ['last used ', h('span', { 'data-tip': `${dayLabel(last)} ${fmtClock(last)}` }, relSpan(last))]
+      : u === 0 ? 'no calls logged'
+      : ['last used ', blank(u == null ? noLog : miss(`connectors[].last_used (${c.id})`))];
+    return h('div', { class: 'conn' + (c.configured === false ? ' off' : '') },
+      h('div', { class: 'r1' }, h('span', { class: 'nm', 'data-tip': c.id ? `tool: ${c.id}` : null, text: c.label || c.id || '(unnamed)' }),
+        h('span', { class: 'ct', 'data-tip': u != null ? usesTip : null }, u != null ? [fmtInt(u), h('small', { text: u === 1 ? 'call' : 'calls' })] : blank(noLog))),
+      h('div', { class: 'r2' }, kind ? h('span', { class: 'tag', text: kind }) : null, st),
+      h('div', { class: 'ft' }, lastEl),
+      c.configured === false && need ? h('div', { class: 'nd', text: 'needs ' + need }) : null);
+  })));
+  const sk = lg ? num(lg.skipped_lines) : null;
+  if (sk) p.append(h('div', { class: 'withheld', 'data-tip': `Lines in ${logPath} that were not valid {tool, at} JSON. Not counted.` }, `${fmtInt(sk)} unreadable log line${sk === 1 ? '' : 's'} skipped`));
+  return p;
 }
 
 /* =====================================================================
@@ -1307,7 +1363,7 @@ function applyState(S, origin) {
   renderAll(); paintSource();
 }
 const CORE_FIELDS = ['agent', 'model', 'stats', 'working.focus', 'stores', 'self.journal', 'self.preferences', 'self.temperament', 'prediction.intentions', 'prediction.expectations'];
-const NEW_FIELDS = ['rhythm.ticks', 'rhythm.wandering', 'rhythm.sleep', 'brief', 'proactive', 'voice', 'stats.epistemic', 'stats.quarantine'];
+const NEW_FIELDS = ['rhythm.ticks', 'rhythm.wandering', 'rhythm.sleep', 'brief', 'proactive', 'voice', 'stats.epistemic', 'stats.quarantine', 'connectors'];
 const has = (S, path) => { let c = S; for (const k of path.split('.')) { c = c == null ? undefined : c[k]; } return c != null; };
 function paintSource() {
   const el = $('#src'), tx = $('#src-text'), S = app.S || {};
