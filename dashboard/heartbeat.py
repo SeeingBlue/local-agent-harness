@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Idle reflection: focus + recent journal -> one short journal entry."""
-import json, subprocess, urllib.request, datetime
+import json, subprocess, urllib.request, datetime, re
 from pathlib import Path
 
 # Material gate (Phase 1): no new material -> no model call, no journal.
 import sys; sys.path.insert(0, str(Path.home()/"agent-dashboard"))
 from material import new_material, mark_processed, due_intentions, mark_fired
+from routine_exec import run_due
 _items, _intentions = new_material()
 _due = due_intentions()
 if not _items and not _due:
@@ -41,22 +42,32 @@ stamp = now.strftime("%Y-%m-%d-%H%M")
     f"generated: {{by: agent, at: {now.isoformat(timespec='seconds')}}}\n"
     "status: active\n---\n\n" + entry + "\n")
 mark_processed(_items); mark_fired(_due)
+if _due:
+    run_due(_due)
 print("heartbeat written", stamp)
+
+# A due-only heartbeat has already produced its committed routine reports.
+if not _items:
+    raise SystemExit(0)
 
 # Proactive speech decision: the agent's call, guidance not law.
 intentions = ""
 for p in sorted((VAULT / "prediction/intentions").glob("*.md")):
     if p.name != "index.md":
-        intentions += p.read_text()[-400:] + "\n"
+        text = p.read_text()
+        # Timed intentions belong to run_due, never the discretionary gate.
+        if str(p) not in _due and not re.search(r"x-hmv-at:\s*\d{2}:\d{2}", text):
+            intentions += text[-400:] + "\n"
 decide = (
     "You may speak to the operator unprompted through his dashboard if you judge it "
     "worth it. This is your decision, and you are accountable for it; it will "
     "be logged with your reason. Guidance, not rules: the operator is usually asleep "
     "roughly 11 PM to 7 AM and speaking then almost certainly reaches nobody. "
     "He may not be present at all. Interruptions cost attention; silence "
-    "costs nothing unless something matters. Your open intentions:\n"
+    "costs nothing unless something matters. Timed routines are handled "
+    "separately; do not execute or report them here. Your non-timed intentions:\n"
     + (intentions or "(none)\n")
-    + "\nIf an intention's cue has come due, or you have a genuine question "
+    + "\nIf a non-timed intention's cue is relevant, or you have a genuine question "
     "or something the operator would want to know now, reply exactly:\n"
     "SPEAK: <one or two sentences, spoken aloud>\nREASON: <why now>\n"
     "Otherwise reply exactly: NONE")
