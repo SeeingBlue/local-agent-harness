@@ -184,10 +184,34 @@ def run_due(paths):
                         + item["result"].replace("\n", " ") for item in trace["tools"])
             + "\n"
         )
+        # Episodes are the inlet every reflective system reads (consolidation,
+        # wandering, identity review). A routine that only writes a brief is
+        # work the agent did but never lived; record a gist episode so it enters
+        # the same memory stream as a chat. Gist only: the brief file stays
+        # the verbatim record. Observed, routine-sourced, mid salience so
+        # daily routines do not swamp personal episodes.
+        tool_names = [item['name'] for item in trace['tools']]
+        tool_summary = ', '.join(sorted(set(tool_names))) if tool_names else 'no tools'
+        gist = ('Executed scheduled intention ' + chr(39) + path.stem + chr(39) + ' (' + status + '). '
+                + 'Tools used: ' + tool_summary + ' (' + str(len(tool_names)) + ' calls). '
+                + 'Report summary: ' + ' '.join(report.split())[:600])
+        episode_path = VAULT / 'episodic' / (now.strftime('%Y-%m-%d') + '-routine-' + path.stem[:40] + '-' + stamp[-8:] + '.md')
+        ep_lines = ['---', 'type: episode', 'title: Routine: ' + path.stem,
+                    'description: Scheduled routine execution, ' + status,
+                    'tags: [routine]',
+                    'sources: [' + str(brief_path) + ']',
+                    'generated: {by: agent, at: ' + now.isoformat(timespec='seconds') + '}',
+                    'status: active', 'x-hmv-salience: 0.5',
+                    'x-hmv-affect: {valence: 0.0, arousal: 0.3}',
+                    'x-hmv-encoding-strength: 0.6', 'x-hmv-prediction-error: 0.3',
+                    'x-hmv-accessibility: 0.6', 'x-hmv-epistemic: observed', '---', '',
+                    '## Gist', gist]
+        episode = chr(10).join(ep_lines) + chr(10)
         outcome = {"intention": str(path), "status": status, "errors": []}
         for kind, destination, content in (
             ("brief", brief_path, brief),
             ("outbox", outbox_path, json.dumps({"text": report, "reason": reason}) + "\n"),
+            ("episode", episode_path, episode),
         ):
             try:
                 _atomic_write(destination, content)
