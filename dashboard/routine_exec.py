@@ -6,6 +6,7 @@ this module owns execution and reporting, including unsuccessful attempts.
 """
 import datetime
 import json
+import re
 import sys
 import tempfile
 import urllib.request
@@ -35,7 +36,7 @@ Reply with the report text only, never NONE or a SPEAK/REASON decision.
 """
 
 
-def _model_message(messages):
+def _model_message(messages, use_tools=True):
     body = {
         "messages": messages,
         "tools": vault_tools.TOOLS,
@@ -43,6 +44,9 @@ def _model_message(messages):
         "max_tokens": 1200,
         "temperature": 0.2,
     }
+    if not use_tools:
+        body.pop("tools", None)
+        body.pop("tool_choice", None)
     request = urllib.request.Request(
         MODEL_URL, data=json.dumps(body).encode("utf-8"),
         headers={"Content-Type": "application/json"},
@@ -99,6 +103,8 @@ def _execute(path, trace):
         memory_context = ''
     if memory_context.strip():
         messages.append({'role': 'system', 'content': ('Memory context from your vault for this routine (your own prior work and stored facts). If today continues, updates, or contradicts anything here, say so explicitly in the report. Do not repeat it verbatim.' + chr(10) + chr(10) + memory_context)})
+    seen_urls = set()
+    stop_reason = "round cap"
     for round_number in range(1, MAX_ROUNDS + 1):
         trace["model_calls"] = round_number
         message = _model_message(messages)
@@ -112,6 +118,7 @@ def _execute(path, trace):
             report = content.strip()
             if report.upper().rstrip(".! ") == "NONE":
                 raise ValueError("model returned NONE instead of executing the routine")
+            trace["stop_reason"] = "model finished"
             return report
 
         # Validate the whole batch before running tools with possible side effects.
@@ -135,7 +142,32 @@ def _execute(path, trace):
             messages.append({
                 "role": "tool", "tool_call_id": call["id"], "content": result,
             })
-    raise RuntimeError("model exhausted the 8-round execution limit without a report")
+        round_urls = set()
+        for item in trace["tools"][-len(calls):]:
+            round_urls.update(re.findall("https?://[^ )\]\"<>]+", item["result"]))
+        new_urls = round_urls - seen_urls
+        seen_urls.update(round_urls)
+        if round_number >= 2 and not new_urls:
+            stop_reason = "no new sources in round " + str(round_number)
+            break
+    # Writing phase: tools removed, a report is mandatory. Done is
+    # structural now, not the model deciding it has searched enough.
+    trace["stop_reason"] = stop_reason
+    messages.append({"role": "user", "content": (
+        "Research phase is over (" + stop_reason + "). Write the final report now "
+        "from what you gathered. Follow the source rules: cite only sources you "
+        "fetched and could read; if you found nothing citable, say so plainly and "
+        "list the queries you ran. Do not call any tools.")})
+    trace["model_calls"] = trace.get("model_calls", 0) + 1
+    message = _model_message(messages, use_tools=False)
+    content = message.get("content")
+    if not isinstance(content, str) or not content.strip():
+        raise ValueError("model returned no routine report in writing phase")
+    report = content.strip()
+    if report.upper().rstrip(".! ") == "NONE":
+        raise ValueError("model returned NONE instead of executing the routine")
+    return report
+
 
 
 def _atomic_write(path, content):
@@ -190,7 +222,7 @@ def run_due(paths):
             + "Intention: `" + str(path) + "`\n\n"
             + "Execution: " + status + "\n\n"
             + "## Report\n\n" + report + "\n\n## Reason\n\n" + reason + "\n\n"
-            + "## Execution trace\n\nModel calls: " + str(trace["model_calls"]) + "\n"
+            + "## Execution trace\n\nModel calls: " + str(trace["model_calls"]) + "\nStop reason: " + str(trace.get("stop_reason", "n/a")) + "\n"
             + "\n".join("- " + str(item["name"]) + ": "
                         + item["result"].replace("\n", " ") for item in trace["tools"])
             + "\n"
